@@ -21,6 +21,37 @@ from birth_location_engine import resolve_birth_location, format_location_label
 
 from translations import get_text
 
+# ==================================================
+# BLOC BROADCAST - TEXTES
+# ==================================================
+MESSAGE_FR = """
+❤️ <b>Il y a quelqu'un qui te vient immédiatement à l'esprit ?</b>
+
+Ton crush. Ton partenaire. Ton ex. Ou simplement une personne avec qui tu te demandes encore pourquoi c'est si compliqué... 👀
+
+🔮 Invite cette personne sur AstroVibe et comparez vos profils astrologiques.
+
+🎁 <b>Récompenses :</b>
+⭐ +50 points pour toi
+✨ +20 points pour la personne invitée
+
+👇 Clique ci-dessous pour récupérer ton lien personnel :
+"""
+
+MESSAGE_EN = """
+❤️ <b>Is there someone who immediately comes to mind?</b>
+
+Your crush. Your partner. Your ex. Or just someone you still wonder why it's so complicated with... 👀
+
+🔮 Invite this person to AstroVibe and compare your astrological profiles.
+
+🎁 <b>Rewards:</b>
+⭐ +50 points for you
+✨ +20 points for the invited person
+
+👇 Click below to get your personal link:
+"""
+# ==================================================
 
 
 # ==================================================
@@ -4174,6 +4205,56 @@ def run_notifications_route():
     return result, 200
 
 
+# ==================================================
+# BLOC BROADCAST - ROUTE D'ENVOI
+# ==================================================
+@app.route("/admin/broadcast", methods=["GET"])
+def admin_broadcast_route():
+    with get_db_connection() as conn:
+        with conn.cursor() as cursor:
+            # On récupère l'ID et la langue de tout le monde
+            cursor.execute("SELECT telegram_id, language FROM users")
+            users = cursor.fetchall()
+
+    success_count = 0
+    error_count = 0
+
+    for user in users:
+        user_id = user[0]
+        lang = user[1] if user[1] else "fr"
+
+        msg_text = MESSAGE_EN if lang == "en" else MESSAGE_FR
+        btn_text = "🤝 Get my invite link" if lang == "en" else "🤝 Obtenir mon lien d'invitation"
+
+        markup = types.InlineKeyboardMarkup()
+        markup.add(
+            types.InlineKeyboardButton(
+                text=btn_text,
+                url="https://t.me/AstrovibeAIbot"
+            )
+        )
+
+        try:
+            bot.send_message(
+                user_id,
+                msg_text,
+                parse_mode="HTML",
+                reply_markup=markup
+            )
+            success_count += 1
+        except Exception as e:
+            print(f"Erreur pour l'utilisateur {user_id}: {e}")
+            error_count += 1
+
+    return {
+        "status": "ok",
+        "message": "Broadcast terminé",
+        "envoyés": success_count,
+        "erreurs": error_count
+    }, 200
+# ==================================================
+
+
 if __name__ == "__main__":
     bot.set_webhook(
         url=WEBHOOK_URL,
@@ -4194,6 +4275,4 @@ if __name__ == "__main__":
     app.run(
         host="0.0.0.0",
         port=port
-    )
-
-
+            )
