@@ -11,7 +11,6 @@ from natal_profile_interpreter import (
     format_natal_interpretation,
 )
 
-
 def generate_personal_profile_v2(
     sign,
     language="fr",
@@ -23,11 +22,10 @@ def generate_personal_profile_v2(
     birth_latitude=None,
     birth_longitude=None,
 ):
-    language = (
-        language
-        if language in ("fr", "en")
-        else "fr"
-    )
+    # --- LIGNE CORRIGÉE ICI ---
+    # On accepte maintenant les 5 langues
+    if language not in ("fr", "en", "es", "ar", "ru"):
+        language = "fr"
 
     base_profile = generate_personal_profile_v1(
         sign=sign,
@@ -63,9 +61,12 @@ def generate_personal_profile_v2(
         if not natal_chart.get("calculated"):
             return base_profile
 
+        # On passe la langue à l'interpréteur natal
+        # S'il ne gère que fr et en, il fera du fr par défaut, 
+        # mais le texte final sera traduit par notre fonction IA
         natal_interpretation = interpret_natal_chart(
             natal_chart,
-            language=language,
+            language="en" if language == "en" else "fr", 
         )
 
         if not natal_interpretation.get("available"):
@@ -73,28 +74,35 @@ def generate_personal_profile_v2(
 
         natal_text = format_natal_interpretation(
             natal_interpretation,
-            language=language,
+            language="en" if language == "en" else "fr",
         )
 
         if not natal_text:
             return base_profile
 
+        # Titre du séparateur
         if language == "en":
-            separator_title = (
-                "🌌 YOUR PERSONAL NATAL CHART"
-            )
+            separator_title = "🌌 YOUR PERSONAL NATAL CHART"
         else:
-            separator_title = (
-                "🌌 TON THÈME NATAL PERSONNALISÉ"
-            )
+            separator_title = "🌌 TON THÈME NATAL PERSONNALISÉ"
 
-        return (
+        # On assemble le tout
+        final_profile = (
             base_profile
             + "\n\n"
             + separator_title
             + "\n\n"
             + natal_text
         )
+
+        # --- TRADUCTION IA FINALE ---
+        # Si la langue est l'espagnol, l'arabe ou le russe, on traduit TOUT le texte
+        if language in ("es", "ar", "ru"):
+            from personal_profile_engine import translate_text_with_ai
+            print(f"Traduction du profil complet en {language}...")
+            final_profile = translate_text_with_ai(final_profile, language)
+
+        return final_profile
 
     except Exception as error:
         print(
