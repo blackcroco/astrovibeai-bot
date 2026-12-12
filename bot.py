@@ -61,6 +61,9 @@ Your crush. Your partner. Your ex. Or just someone you still wonder why it's so 
 TOKEN = os.getenv("BOT_TOKEN")
 DATABASE_URL = os.getenv("DATABASE_URL")
 
+# METS TON ID TELEGRAM ICI
+DEVELOPER_ID = 1693695687
+
 if not TOKEN:
     raise RuntimeError(
         "BOT_TOKEN manquant dans les variables Render."
@@ -473,7 +476,13 @@ def get_user_profile(user_id):
             result = cursor.fetchone()
 
     return result
+
 def is_premium(user_id):
+    # --- LIGNE MAGIQUE POUR LE DEVELOPPEUR ---
+    if user_id == DEVELOPER_ID:
+        return True
+    # ----------------------------------------
+
     with get_db_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
@@ -3457,6 +3466,15 @@ def menu(message):
             "✨ Mon Profil AstroVibe",
             "✨ My AstroVibe Profile",
         ):
+            # --- LIGNE MAGIQUE POUR LE DEVELOPPEUR ---
+            if message.from_user.id == DEVELOPER_ID:
+                send_personal_profile(
+                    message.chat.id,
+                    message.from_user.id
+                )
+                return
+            # ----------------------------------------
+
             # PERMANENT PROFILE ACCESS
             from profile_purchase_engine import (
                 has_purchased_profile,
@@ -3467,7 +3485,8 @@ def menu(message):
                 message.from_user.id,
             ):
                 send_personal_profile(
-                    message
+                    message.chat.id,
+                    message.from_user.id
                 )
                 return
 
@@ -3811,7 +3830,8 @@ def astro_profile_successful_payment(message):
         )
     ):
         send_personal_profile(
-            message
+            message.chat.id,
+            message.from_user.id
         )
 
 
@@ -4127,7 +4147,7 @@ init_database()
 
 # ==================================================
 # TELEGRAM
-# ==================================================
+# ==================================
 
 
 
@@ -4275,4 +4295,4 @@ if __name__ == "__main__":
     app.run(
         host="0.0.0.0",
         port=port
-            )
+        )
