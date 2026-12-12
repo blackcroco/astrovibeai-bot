@@ -101,7 +101,7 @@ def translate_text_with_ai(text, target_language):
             "https://api.groq.com/openai/v1/chat/completions",
             headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
             json={
-                "model": "llama-3.1-8b-instant", # <--- MODELE CORRIGÉ ICI
+                "model": "openai/gpt-oss-20b", # <--- MODELE CORRIGÉ ICI
                 "messages": [{"role": "user", "content": prompt}],
                 "temperature": 0.1
             },
