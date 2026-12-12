@@ -3,7 +3,6 @@ import random
 import requests
 from datetime import datetime, timezone
 
-# On garde les noms des signes pour l'affichage et les prompts
 SIGN_NAMES = {
     "fr": {"♈ Bélier": "Bélier", "♉ Taureau": "Taureau", "♊ Gémeaux": "Gémeaux", "♋ Cancer": "Cancer", "♌ Lion": "Lion", "♍ Vierge": "Vierge", "♎ Balance": "Balance", "♏ Scorpion": "Scorpion", "♐ Sagittaire": "Sagittaire", "♑ Capricorne": "Capricorne", "♒ Verseau": "Verseau", "♓ Poissons": "Poissons"},
     "en": {"♈ Bélier": "Aries", "♉ Taureau": "Taurus", "♊ Gémeaux": "Gemini", "♋ Cancer": "Cancer", "♌ Lion": "Leo", "♍ Vierge": "Virgo", "♎ Balance": "Libra", "♏ Scorpion": "Scorpio", "♐ Sagittaire": "Sagittarius", "♑ Capricorne": "Capricorn", "♒ Verseau": "Aquarius", "♓ Poissons": "Pisces"},
@@ -26,46 +25,41 @@ def generate_daily_horoscope(sign, language="fr"):
 
     api_key = os.getenv("GROQ_API_KEY")
     if not api_key:
-        return "❌ Erreur : Clé API Groq manquante pour générer l'horoscope."
+        return "❌ Erreur : Clé API Groq manquante."
 
     lang_names = {"fr": "French", "en": "English", "es": "Spanish", "ar": "Arabic", "ru": "Russian"}
     target_lang_name = lang_names.get(language, "French")
 
-    # Le prompt qui demande une génération complète, unique et structurée
+    # Le prompt est modifié pour être plus court et inviter au Premium
     prompt = f"""
-    Tu es un astrologue expert. Rédige un horoscope quotidien complet, varié et inspirant pour le signe {sign_name}.
+    Tu es un astrologue expert. Rédige un horoscope quotidien court et percutant pour le signe {sign_name}.
     La date d'aujourd'hui est le {date_display}.
     
     Rédige le texte entièrement en {target_lang_name}.
-    La structure doit être EXACTEMENT la suivante (garde les emojis et les titres) :
+    La structure doit être EXACTEMENT la suivante :
     
     🌌 ASTROVIBE • {date_display}
     {sign_name.upper()}
     
-    ✨ TENDANCE GÉNÉRALE
-    [Écris 2 à 3 phrases d'introduction sur l'énergie du jour. Sois unique et évite les répétitions.]
+    ✨ TENDANCE DU JOUR
+    [Écris UNE seule phrase d'introduction sur l'énergie du jour.]
     
     ❤️ AMOUR • [Note sur 10]/10
-    [Écris 2 à 3 phrases de conseil amoureux.]
+    [Écris UNE phrase courte de conseil amoureux.]
     
-    💼 TRAVAIL & FINANCES • [Note sur 10]/10
-    [Écris 2 à 3 phrases de conseil professionnel et financier.]
+    💼 TRAVAIL • [Note sur 10]/10
+    [Écris UNE phrase courte de conseil professionnel.]
     
-    🌿 ÉNERGIE & BIEN-ÊTRE • [Note sur 10]/10
-    [Écris 2 à 3 phrases sur la vitalité et le repos.]
+    🌿 BIEN-ÊTRE • [Note sur 10]/10
+    [Écris UNE phrase courte sur la vitalité.]
     
     🍀 CHANCE • [Note sur 10]/10
-    🎨 Couleur du jour : [Choisis une couleur]
-    🔢 Nombre du jour : [Choisis un nombre entre 1 et 22]
+    🎨 Couleur : [Choisis une couleur]
+    🔢 Nombre : [Choisis un nombre entre 1 et 22]
     💫 Mot-clé : [Choisis un mot-clé]
     
-    🌙 CONSEIL ASTROVIBE
-    [Une phrase de conseil inspirante pour conclure.]
-    
     ──────────────
-    Contenu de divertissement et de réflexion personnelle.
-    
-    Ne renvoie QUE le texte de l'horoscope, sans aucune introduction ni commentaire de ta part.
+    💎 Envie de connaître les moments exacts de ta journée et ton analyse complète ? Découvre le Mode Premium !
     """
 
     try:
@@ -75,7 +69,7 @@ def generate_daily_horoscope(sign, language="fr"):
             json={
                 "model": "openai/gpt-oss-20b",
                 "messages": [{"role": "user", "content": prompt}],
-                "temperature": 0.8 # Un peu de créativité pour varier les textes
+                "temperature": 0.8
             },
             timeout=20
         )
