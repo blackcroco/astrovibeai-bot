@@ -78,13 +78,17 @@ if not DATABASE_URL:
 bot = telebot.TeleBot(TOKEN)
 
 # ==================================================
-# FONCTION DE TRADUCTION IA
+# FONCTION DE TRADUCTION IA (AVEC DEBUG)
 # ==================================================
 def translate_text_with_ai(text, target_language):
+    print(f"=== DEBUG TRADUCTION : Début pour {target_language} ===", flush=True)
+    
     api_key = os.getenv("GROQ_API_KEY")
     if not api_key:
-        print("GROQ_API_KEY manquante pour la traduction.")
+        print("=== ERREUR : GROQ_API_KEY introuvable ===", flush=True)
         return text
+    else:
+        print("=== OK : GROQ_API_KEY trouvée ===", flush=True)
 
     lang_names = {"es": "Spanish", "ar": "Arabic", "ru": "Russian"}
     target_lang_name = lang_names.get(target_language, "Spanish")
@@ -92,6 +96,7 @@ def translate_text_with_ai(text, target_language):
     prompt = f"Translate the following astrology text into {target_lang_name}. Keep the emojis and the formatting exactly the same. Only return the translated text, no introduction.\n\nText:\n{text}"
 
     try:
+        print("=== Envoi de la requête à Groq... ===", flush=True)
         response = requests.post(
             "https://api.groq.com/openai/v1/chat/completions",
             headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
@@ -102,10 +107,18 @@ def translate_text_with_ai(text, target_language):
             },
             timeout=30
         )
+        print(f"=== Réponse Groq reçue (Statut: {response.status_code}) ===", flush=True)
+        
         result = response.json()
-        return result["choices"][0]["message"]["content"].strip()
+        if "choices" in result:
+            print("=== Traduction réussie ! ===", flush=True)
+            return result["choices"][0]["message"]["content"].strip()
+        else:
+            print(f"=== ERREUR Groq : {result} ===", flush=True)
+            return text
+            
     except Exception as e:
-        print(f"Erreur de traduction IA: {e}")
+        print(f"=== EXCEPTION TRADUCTION : {e} ===", flush=True)
         return text
 
 
@@ -338,7 +351,7 @@ def send_personal_profile(chat_id, user_id):
 
         # --- TRADUCTION MANUELLE DU PROFIL ---
         if language in ("es", "ar", "ru"):
-            print(f"Traduction manuelle du profil en {language}...")
+            print(f"=== Lancement traduction profil manuelle en {language} ===", flush=True)
             profile = translate_text_with_ai(profile, language)
         # -------------------------------------
 
