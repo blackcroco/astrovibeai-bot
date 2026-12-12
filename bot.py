@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import psycopg2
 import telebot
 from flask import Flask, request
+import requests
 
 from telebot import types
 from horoscope_engine import generate_daily_horoscope
@@ -75,6 +76,37 @@ if not DATABASE_URL:
     )
 
 bot = telebot.TeleBot(TOKEN)
+
+# ==================================================
+# FONCTION DE TRADUCTION IA
+# ==================================================
+def translate_text_with_ai(text, target_language):
+    api_key = os.getenv("GROQ_API_KEY")
+    if not api_key:
+        print("GROQ_API_KEY manquante pour la traduction.")
+        return text
+
+    lang_names = {"es": "Spanish", "ar": "Arabic", "ru": "Russian"}
+    target_lang_name = lang_names.get(target_language, "Spanish")
+
+    prompt = f"Translate the following astrology text into {target_lang_name}. Keep the emojis and the formatting exactly the same. Only return the translated text, no introduction.\n\nText:\n{text}"
+
+    try:
+        response = requests.post(
+            "https://api.groq.com/openai/v1/chat/completions",
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            json={
+                "model": "llama3-8b-8192",
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0.1
+            },
+            timeout=30
+        )
+        result = response.json()
+        return result["choices"][0]["message"]["content"].strip()
+    except Exception as e:
+        print(f"Erreur de traduction IA: {e}")
+        return text
 
 
 # ==================================================
@@ -284,17 +316,11 @@ def send_personal_profile(chat_id, user_id):
     birth_info = get_birth_info(user_id)
 
     if not sign:
-        bot.send_message(
-            chat_id,
-            get_text(language, "need_sign")
-        )
+        bot.send_message(chat_id, get_text(language, "need_sign"))
         return
 
     if not birth_info or not has_birth_info(user_id):
-        bot.send_message(
-            chat_id,
-            get_text(language, "birth_info_intro")
-        )
+        bot.send_message(chat_id, get_text(language, "birth_info_intro"))
         return
 
     try:
@@ -310,41 +336,31 @@ def send_personal_profile(chat_id, user_id):
             birth_longitude=birth_info["birth_longitude"],
         )
 
+        # --- TRADUCTION MANUELLE DU PROFIL ---
+        if language in ("es", "ar", "ru"):
+            print(f"Traduction manuelle du profil en {language}...")
+            profile = translate_text_with_ai(profile, language)
+        # -------------------------------------
+
     except ValueError as error:
-        bot.send_message(
-            chat_id,
-            f"❌ Error : {error}"
-        )
+        bot.send_message(chat_id, f"❌ Error : {error}")
         return
 
     profile_sections = profile.split("\n\n")
-
     current_message = ""
 
     for section in profile_sections:
-        candidate = (
-            section
-            if not current_message
-            else current_message + "\n\n" + section
-        )
+        candidate = section if not current_message else current_message + "\n\n" + section
 
         if len(candidate) > 3500:
             if current_message:
-                bot.send_message(
-                    chat_id,
-                    current_message
-                )
-
+                bot.send_message(chat_id, current_message)
             current_message = section
-
         else:
             current_message = candidate
 
     if current_message:
-        bot.send_message(
-            chat_id,
-            current_message
-        )
+        bot.send_message(chat_id, current_message)
 
     bot.send_message(
         chat_id,
@@ -405,61 +421,18 @@ def calculate_level(points):
 
 def get_level_name(level, language="fr"):
     level_names = {
-        "fr": {
-            1: "Observateur céleste",
-            2: "Explorateur du Zodiaque",
-            3: "Gardien des étoiles",
-            4: "Oracle cosmique",
-            5: "Maître du Zodiaque",
-            6: "Légende astrale"
-        },
-        "en": {
-            1: "Celestial Observer",
-            2: "Zodiac Explorer",
-            3: "Guardian of the Stars",
-            4: "Cosmic Oracle",
-            5: "Zodiac Master",
-            6: "Astral Legend"
-        },
-        "es": {
-            1: "Observador Celestial",
-            2: "Explorador del Zodiaco",
-            3: "Guardián de las Estrellas",
-            4: "Oráculo Cósmico",
-            5: "Maestro del Zodiaco",
-            6: "Leyenda Astral"
-        },
-        "ar": {
-            1: "المراقب السماوي",
-            2: "مستكشف الأبراج",
-            3: "حارس النجوم",
-            4: "عراف الكون",
-            5: "سيد الأبراج",
-            6: "أسطورة النجوم"
-        },
-        "ru": {
-            1: "Небесный наблюдатель",
-            2: "Исследователь зодиака",
-            3: "Хранитель звезд",
-            4: "Космический оракул",
-            5: "Мастер зодиака",
-            6: "Звездная легенда"
-        }
+        "fr": {1: "Observateur céleste", 2: "Explorateur du Zodiaque", 3: "Gardien des étoiles", 4: "Oracle cosmique", 5: "Maître du Zodiaque", 6: "Légende astrale"},
+        "en": {1: "Celestial Observer", 2: "Zodiac Explorer", 3: "Guardian of the Stars", 4: "Cosmic Oracle", 5: "Zodiac Master", 6: "Astral Legend"},
+        "es": {1: "Observador Celestial", 2: "Explorador del Zodiaco", 3: "Guardián de las Estrellas", 4: "Oráculo Cósmico", 5: "Maestro del Zodiaco", 6: "Leyenda Astral"},
+        "ar": {1: "المراقب السماوي", 2: "مستكشف الأبراج", 3: "حارس النجوم", 4: "عراف الكون", 5: "سيد الأبراج", 6: "أسطورة النجوم"},
+        "ru": {1: "Небесный наблюдатель", 2: "Исследователь зодиака", 3: "Хранитель звезд", 4: "Космический оракул", 5: "Мастер зодиака", 6: "Звездная легенда"}
     }
-    
     lang_dict = level_names.get(language, level_names["fr"])
     return lang_dict.get(level, lang_dict[1])
 
 
 def get_next_level_target(level):
-    targets = {
-        1: 40,
-        2: 100,
-        3: 250,
-        4: 500,
-        5: 1000
-    }
-
+    targets = {1: 40, 2: 100, 3: 250, 4: 500, 5: 1000}
     return targets.get(level)
 
 
@@ -467,28 +440,18 @@ def get_user_profile(user_id):
     with get_db_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute("""
-                SELECT
-                    sign,
-                    points,
-                    level,
-                    streak,
-                    last_bonus,
-                    premium
+                SELECT sign, points, level, streak, last_bonus, premium
                 FROM users
                 WHERE telegram_id = %s
-            """, (
-                user_id,
-            ))
+            """, (user_id,))
 
             result = cursor.fetchone()
 
     return result
 
 def is_premium(user_id):
-    # --- LIGNE MAGIQUE POUR LE DEVELOPPEUR ---
     if user_id == DEVELOPER_ID:
         return True
-    # ----------------------------------------
 
     with get_db_connection() as conn:
         with conn.cursor() as cursor:
@@ -513,15 +476,9 @@ def show_premium_locked(message):
     language = get_user_language(user_id)
 
     message_text = (
-        get_text(
-            language,
-            "premium_locked_title"
-        )
+        get_text(language, "premium_locked_title")
         + "\n\n"
-        + get_text(
-            language,
-            "premium_locked_text"
-        )
+        + get_text(language, "premium_locked_text")
     )
 
     bot.send_message(
@@ -534,33 +491,18 @@ def get_notification_settings(user_id):
         with conn.cursor() as cursor:
             cursor.execute(
                 """
-                SELECT
-                    notifications_enabled,
-                    notification_time,
-                    timezone,
-                    last_notification_date
+                SELECT notifications_enabled, notification_time, timezone, last_notification_date
                 FROM users
                 WHERE telegram_id = %s
                 """,
                 (user_id,)
             )
-
             result = cursor.fetchone()
 
     if result:
-        return {
-            "enabled": result[0],
-            "time": result[1],
-            "timezone": result[2],
-            "last_notification_date": result[3]
-        }
+        return {"enabled": result[0], "time": result[1], "timezone": result[2], "last_notification_date": result[3]}
 
-    return {
-        "enabled": False,
-        "time": None,
-        "timezone": None,
-        "last_notification_date": None
-    }
+    return {"enabled": False, "time": None, "timezone": None, "last_notification_date": None}
 
 
 def set_notifications_enabled(user_id, enabled):
@@ -572,10 +514,7 @@ def set_notifications_enabled(user_id, enabled):
                 SET notifications_enabled = %s
                 WHERE telegram_id = %s
                 """,
-                (
-                    enabled,
-                    user_id
-                )
+                (enabled, user_id)
             )
 def set_notification_time(user_id, notification_time):
     with get_db_connection() as conn:
@@ -586,10 +525,7 @@ def set_notification_time(user_id, notification_time):
                 SET notification_time = %s
                 WHERE telegram_id = %s
                 """,
-                (
-                    notification_time,
-                    user_id
-                )
+                (notification_time, user_id)
             )
 def set_notification_timezone(user_id, timezone_name):
     with get_db_connection() as conn:
@@ -600,38 +536,22 @@ def set_notification_timezone(user_id, timezone_name):
                 SET timezone = %s
                 WHERE telegram_id = %s
                 """,
-                (
-                    timezone_name,
-                    user_id
-                )
+                (timezone_name, user_id)
             )
 def get_notification_candidates():
     with get_db_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
                 """
-                SELECT
-                    telegram_id,
-                    sign,
-                    language,
-                    notification_time,
-                    timezone,
-                    last_notification_date
+                SELECT telegram_id, sign, language, notification_time, timezone, last_notification_date
                 FROM users
-                WHERE premium = TRUE
-                  AND notifications_enabled = TRUE
-                  AND notification_time IS NOT NULL
-                  AND timezone IS NOT NULL
+                WHERE premium = TRUE AND notifications_enabled = TRUE AND notification_time IS NOT NULL AND timezone IS NOT NULL
                 """
             )
-
             return cursor.fetchall()
 
 
-def mark_notification_sent(
-    user_id,
-    local_date
-):
+def mark_notification_sent(user_id, local_date):
     with get_db_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
@@ -640,116 +560,44 @@ def mark_notification_sent(
                 SET last_notification_date = %s
                 WHERE telegram_id = %s
                 """,
-                (
-                    local_date,
-                    user_id
-                )
+                (local_date, user_id)
             )
 
 
-def build_morning_notification(
-    sign,
-    language
-):
+def build_morning_notification(sign, language):
     if language == "en":
-        return (
-            "☀️ GOOD MORNING\n\n"
-            f"{sign}\n\n"
-            "Your Premium cosmic forecast is ready ✨\n\n"
-            "Discover today's dominant energy, love insights, "
-            "career guidance, opportunities and points of attention.\n\n"
-            "☀️ Open My Daily Astro+ in AstroVibe."
-        )
+        return f"☀️ GOOD MORNING\n\n{sign}\n\nYour Premium cosmic forecast is ready ✨\n\nDiscover today's dominant energy, love insights, career guidance, opportunities and points of attention.\n\n☀️ Open My Daily Astro+ in AstroVibe."
     elif language == "es":
-        return (
-            "☀️ BUENOS DÍAS\n\n"
-            f"{sign}\n\n"
-            "Tu previsión cósmica Premium está lista ✨\n\n"
-            "Descubre la energía dominante de hoy, ideas sobre el amor, "
-            "orientación profesional, oportunidades y puntos de atención.\n\n"
-            "☀️ Abre Mi Astro del día + en AstroVibe."
-        )
+        return f"☀️ BUENOS DÍAS\n\n{sign}\n\nTu previsión cósmica Premium está lista ✨\n\nDescubre la energía dominante de hoy, ideas sobre el amor, orientación profesional, oportunidades y puntos de atención.\n\n☀️ Abre Mi Astro del día + en AstroVibe."
     elif language == "ar":
-        return (
-            "☀️ صباح الخير\n\n"
-            f"{sign}\n\n"
-            "توقعاتك الكونية المميزة جاهزة ✨\n\n"
-            "اكتشف الطاقة السائدة اليوم، رؤى الحب، "
-            "التوجيه المهني، الفرص ونقاط الانتباه.\n\n"
-            "☀️ افتح حظك اليومي + في AstroVibe."
-        )
+        return f"☀️ صباح الخير\n\n{sign}\n\nتوقعاتك الكونية المميزة جاهزة ✨\n\nاكتشف الطاقة السائدة اليوم، رؤى الحب، التوجيه المهني، الفرص ونقاط الانتباه.\n\n☀️ افتح حظك اليومي + في AstroVibe."
     elif language == "ru":
-        return (
-            "☀️ ДОБРОЕ УТРО\n\n"
-            f"{sign}\n\n"
-            "Ваш премиум-прогноз готов ✨\n\n"
-            "Узнайте доминирующую энергию дня, идеи в любви, "
-            "карьерные ориентиры, возможности и на что обратить внимание.\n\n"
-            "☀️ Откройте Мой Астро дня + в AstroVibe."
-        )
+        return f"☀️ ДОБРОЕ УТРО\n\n{sign}\n\nВаш премиум-прогноз готов ✨\n\nУзнайте доминирующую энергию дня, идеи в любви, карьерные ориентиры, возможности и на что обратить внимание.\n\n☀️ Откройте Мой Астро дня + в AstroVibe."
         
-    return (
-        "☀️ BONJOUR\n\n"
-        f"{sign}\n\n"
-        "Tes prévisions cosmiques Premium sont prêtes ✨\n\n"
-        "Découvre l'énergie dominante de ta journée, "
-        "tes tendances en amour, tes ambitions, "
-        "tes opportunités et tes points de vigilance.\n\n"
-        "☀️ Ouvre Mon Astro du jour + dans AstroVibe."
-    )
+    return f"☀️ BONJOUR\n\n{sign}\n\nTes prévisions cosmiques Premium sont prêtes ✨\n\nDécouvre l'énergie dominante de ta journée, tes tendances en amour, tes ambitions, tes opportunités et tes points de vigilance.\n\n☀️ Ouvre Mon Astro du jour + dans AstroVibe."
 
 
 def run_due_notifications():
-    utc_now = datetime.now(
-        timezone.utc
-    )
-
+    utc_now = datetime.now(timezone.utc)
     candidates = get_notification_candidates()
-
-    sent_count = 0
-    skipped_count = 0
-    error_count = 0
+    sent_count, skipped_count, error_count = 0, 0, 0
 
     for candidate in candidates:
-        (
-            user_id,
-            sign,
-            language,
-            notification_time,
-            timezone_name,
-            last_notification_date
-        ) = candidate
+        user_id, sign, language, notification_time, timezone_name, last_notification_date = candidate
 
         try:
-            user_timezone = ZoneInfo(
-                timezone_name
-            )
-
-            local_now = utc_now.astimezone(
-                user_timezone
-            )
-
+            user_timezone = ZoneInfo(timezone_name)
+            local_now = utc_now.astimezone(user_timezone)
             local_date = local_now.date()
-
-            local_time = local_now.time().replace(
-                second=0,
-                microsecond=0,
-                tzinfo=None
-            )
-
-            configured_time = notification_time.replace(
-                second=0,
-                microsecond=0
-            )
+            local_time = local_now.time().replace(second=0, microsecond=0, tzinfo=None)
+            configured_time = notification_time.replace(second=0, microsecond=0)
 
             if last_notification_date == local_date:
                 skipped_count += 1
                 continue
-
             if local_time < configured_time:
                 skipped_count += 1
                 continue
-
             if not sign:
                 skipped_count += 1
                 continue
@@ -757,49 +605,19 @@ def run_due_notifications():
             if language not in ("fr", "en", "es", "ar", "ru"):
                 language = "fr"
 
-            message_text = build_morning_notification(
-                sign,
-                language
-            )
-
-            bot.send_message(
-                user_id,
-                message_text,
-                reply_markup=premium_menu(
-                    language
-                )
-            )
-
-            mark_notification_sent(
-                user_id,
-                local_date
-            )
-
+            message_text = build_morning_notification(sign, language)
+            bot.send_message(user_id, message_text, reply_markup=premium_menu(language))
+            mark_notification_sent(user_id, local_date)
             sent_count += 1
 
         except ZoneInfoNotFoundError:
-            print(
-                "Invalid notification timezone:",
-                user_id,
-                timezone_name
-            )
+            print("Invalid notification timezone:", user_id, timezone_name)
             error_count += 1
-
         except Exception as error:
-            print(
-                "Notification error:",
-                user_id,
-                str(error)
-            )
+            print("Notification error:", user_id, str(error))
             error_count += 1
 
-    return {
-        "status": "ok",
-        "candidates": len(candidates),
-        "sent": sent_count,
-        "skipped": skipped_count,
-        "errors": error_count
-    }
+    return {"status": "ok", "candidates": len(candidates), "sent": sent_count, "skipped": skipped_count, "errors": error_count}
 
 # ==================================================
 # BONUS QUOTIDIEN
@@ -811,85 +629,38 @@ def claim_daily_bonus(user_id):
 
     with get_db_connection() as conn:
         with conn.cursor() as cursor:
-
-            # Verrouille la ligne durant la transaction.
             cursor.execute("""
-                SELECT
-                    points,
-                    level,
-                    streak,
-                    last_bonus
-                FROM users
-                WHERE telegram_id = %s
-                FOR UPDATE
-            """, (
-                user_id,
-            ))
+                SELECT points, level, streak, last_bonus
+                FROM users WHERE telegram_id = %s FOR UPDATE
+            """, (user_id,))
 
             result = cursor.fetchone()
 
             if not result:
-                return {
-                    "status": "user_not_found"
-                }
+                return {"status": "user_not_found"}
 
-            current_points = result[0] or 0
-            old_level = result[1] or 1
-            current_streak = result[2] or 0
-            last_bonus = result[3]
+            current_points, old_level, current_streak, last_bonus = result[0] or 0, result[1] or 1, result[2] or 0, result[3]
 
             if last_bonus == today:
-                return {
-                    "status": "already_claimed",
-                    "points": current_points,
-                    "level": old_level,
-                    "streak": current_streak
-                }
+                return {"status": "already_claimed", "points": current_points, "level": old_level, "streak": current_streak}
 
-            if last_bonus == yesterday:
-                new_streak = current_streak + 1
-            else:
-                new_streak = 1
-
+            new_streak = current_streak + 1 if last_bonus == yesterday else 1
             base_reward = 10
-
-            # +2 par jour consécutif après le premier,
-            # avec un maximum de +10.
-            streak_reward = min(
-                max(new_streak - 1, 0) * 2,
-                10
-            )
-
+            streak_reward = min(max(new_streak - 1, 0) * 2, 10)
             total_reward = base_reward + streak_reward
             new_points = current_points + total_reward
             new_level = calculate_level(new_points)
 
             cursor.execute("""
                 UPDATE users
-                SET
-                    points = %s,
-                    level = %s,
-                    streak = %s,
-                    last_bonus = %s
+                SET points = %s, level = %s, streak = %s, last_bonus = %s
                 WHERE telegram_id = %s
-            """, (
-                new_points,
-                new_level,
-                new_streak,
-                today,
-                user_id
-            ))
+            """, (new_points, new_level, new_streak, today, user_id))
 
             return {
-                "status": "claimed",
-                "base_reward": base_reward,
-                "streak_reward": streak_reward,
-                "total_reward": total_reward,
-                "points": new_points,
-                "streak": new_streak,
-                "old_level": old_level,
-                "level": new_level,
-                "level_up": new_level > old_level
+                "status": "claimed", "base_reward": base_reward, "streak_reward": streak_reward,
+                "total_reward": total_reward, "points": new_points, "streak": new_streak,
+                "old_level": old_level, "level": new_level, "level_up": new_level > old_level
             }
 
 
@@ -906,18 +677,10 @@ SIGNS_ALL_LANG = {
 }
 
 SIGNS_EN = {
-    "♈ Aries": "♈ Bélier",
-    "♉ Taurus": "♉ Taureau",
-    "♊ Gemini": "♊ Gémeaux",
-    "♋ Cancer": "♋ Cancer",
-    "♌ Leo": "♌ Lion",
-    "♍ Virgo": "♍ Vierge",
-    "♎ Libra": "♎ Balance",
-    "♏ Scorpio": "♏ Scorpion",
-    "♐ Sagittarius": "♐ Sagittaire",
-    "♑ Capricorn": "♑ Capricorne",
-    "♒ Aquarius": "♒ Verseau",
-    "♓ Pisces": "♓ Poissons"
+    "♈ Aries": "♈ Bélier", "♉ Taurus": "♉ Taureau", "♊ Gemini": "♊ Gémeaux",
+    "♋ Cancer": "♋ Cancer", "♌ Leo": "♌ Lion", "♍ Virgo": "♍ Vierge",
+    "♎ Libra": "♎ Balance", "♏ Scorpio": "♏ Scorpion", "♐ Sagittarius": "♐ Sagittaire",
+    "♑ Capricorn": "♑ Capricorne", "♒ Aquarius": "♒ Verseau", "♓ Pisces": "♓ Poissons"
 }
 
 compatibility_requests = set()
@@ -929,380 +692,86 @@ birth_info_requests = {}
 # MENUS
 # ==================================================
 def birth_time_choice_menu(language="fr"):
-    markup = types.ReplyKeyboardMarkup(
-        resize_keyboard=True,
-        one_time_keyboard=True
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            get_text(language, "birth_time_known_button")
-        )
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            get_text(language, "birth_time_unknown_button")
-        )
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            get_text(language, "back_button")
-        )
-    )
-
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True, one_time_keyboard=True)
+    markup.row(types.KeyboardButton(get_text(language, "birth_time_known_button")))
+    markup.row(types.KeyboardButton(get_text(language, "birth_time_unknown_button")))
+    markup.row(types.KeyboardButton(get_text(language, "back_button")))
     return markup
 
 
 def birth_info_confirmation_menu(language="fr"):
-    markup = types.ReplyKeyboardMarkup(
-        resize_keyboard=True,
-        one_time_keyboard=True
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            get_text(language, "birth_info_confirm_button")
-        ),
-        types.KeyboardButton(
-            get_text(language, "birth_info_edit_button")
-        )
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            get_text(language, "back_button")
-        )
-    )
-
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True, one_time_keyboard=True)
+    markup.row(types.KeyboardButton(get_text(language, "birth_info_confirm_button")), types.KeyboardButton(get_text(language, "birth_info_edit_button")))
+    markup.row(types.KeyboardButton(get_text(language, "back_button")))
     return markup
 
 
 def main_menu(language="fr"):
-    markup = types.ReplyKeyboardMarkup(
-        resize_keyboard=True
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            get_text(
-                language,
-                "horoscope_button"
-            )
-        ),
-        types.KeyboardButton(
-            get_text(
-                language,
-                "compatibility_button"
-            )
-        )
-    )
-
-    profile_button = get_text(
-        language,
-        "profile_title"
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            profile_button
-        ),
-        types.KeyboardButton(
-            get_text(
-                language,
-                "premium_button"
-            )
-        )
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            get_text(
-                language,
-                "bonus_button"
-            )
-        ),
-        types.KeyboardButton(
-            get_text(
-                language,
-                "points_button"
-            )
-        )
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            get_text(
-                language,
-                "settings_button"
-            )
-        )
-    )
-
-    # ASTROVIBE REFERRAL MENU BUTTON
-    referral_button_text = get_text(language, "invite_friend_button")
-
-    markup.row(
-        types.KeyboardButton(
-            referral_button_text
-        )
-    )
-
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    markup.row(types.KeyboardButton(get_text(language, "horoscope_button")), types.KeyboardButton(get_text(language, "compatibility_button")))
+    markup.row(types.KeyboardButton(get_text(language, "profile_title")), types.KeyboardButton(get_text(language, "premium_button")))
+    markup.row(types.KeyboardButton(get_text(language, "bonus_button")), types.KeyboardButton(get_text(language, "points_button")))
+    markup.row(types.KeyboardButton(get_text(language, "settings_button")))
+    markup.row(types.KeyboardButton(get_text(language, "invite_friend_button")))
     return markup
 
 def settings_menu(language="fr"):
-    markup = types.ReplyKeyboardMarkup(
-        resize_keyboard=True
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            get_text(
-                language,
-                "settings_sign_button"
-            )
-        )
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            get_text(
-                language,
-                "language_button"
-            )
-        )
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            get_text(
-                language,
-                "birth_info_button"
-            )
-        )
-    )
-
-    profile_button = get_text(language, "profile_title")
-
-    markup.row(
-        types.KeyboardButton(
-            profile_button
-        )
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            get_text(
-                language,
-                "premium_subscription_button"
-            )
-        )
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            get_text(
-                language,
-                "back_button"
-            )
-        )
-    )
-
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    markup.row(types.KeyboardButton(get_text(language, "settings_sign_button")))
+    markup.row(types.KeyboardButton(get_text(language, "language_button")))
+    markup.row(types.KeyboardButton(get_text(language, "birth_info_button")))
+    markup.row(types.KeyboardButton(get_text(language, "profile_title")))
+    markup.row(types.KeyboardButton(get_text(language, "premium_subscription_button")))
+    markup.row(types.KeyboardButton(get_text(language, "back_button")))
     return markup
 
 
 def premium_menu(language="fr"):
-    markup = types.ReplyKeyboardMarkup(
-        resize_keyboard=True
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            get_text(language, "premium_daily_button")
-        ),
-        types.KeyboardButton(
-            get_text(language, "premium_week_button")
-        )
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            get_text(language, "premium_month_button")
-        ),
-        types.KeyboardButton(
-            get_text(language, "premium_year_button")
-        )
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            get_text(language, "premium_compatibility_button")
-        ),
-        types.KeyboardButton(
-            get_text(language, "premium_morning_button")
-        )
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            get_text(language, "premium_subscription_button")
-        )
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            get_text(language, "back_button")
-        )
-    )
-
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    markup.row(types.KeyboardButton(get_text(language, "premium_daily_button")), types.KeyboardButton(get_text(language, "premium_week_button")))
+    markup.row(types.KeyboardButton(get_text(language, "premium_month_button")), types.KeyboardButton(get_text(language, "premium_year_button")))
+    markup.row(types.KeyboardButton(get_text(language, "premium_compatibility_button")), types.KeyboardButton(get_text(language, "premium_morning_button")))
+    markup.row(types.KeyboardButton(get_text(language, "premium_subscription_button")))
+    markup.row(types.KeyboardButton(get_text(language, "back_button")))
     return markup
 
 def language_menu():
-    markup = types.ReplyKeyboardMarkup(
-        resize_keyboard=True,
-        one_time_keyboard=True
-    )
-
-    markup.row(
-        types.KeyboardButton("🇫🇷 Français"),
-        types.KeyboardButton("🇬🇧 English")
-    )
-    
-    markup.row(
-        types.KeyboardButton("🇪🇸 Español"),
-        types.KeyboardButton("🇸🇦 العربية")
-    )
-    
-    markup.row(
-        types.KeyboardButton("🇷🇺 Русский")
-    )
-
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True, one_time_keyboard=True)
+    markup.row(types.KeyboardButton("🇫🇷 Français"), types.KeyboardButton("🇬🇧 English"))
+    markup.row(types.KeyboardButton("🇪🇸 Español"), types.KeyboardButton("🇸🇦 العربية"))
+    markup.row(types.KeyboardButton("🇷🇺 Русский"))
     return markup
 
 def notifications_menu(language="fr", enabled=False):
-    markup = types.ReplyKeyboardMarkup(
-        resize_keyboard=True
-    )
-
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
     if enabled:
-        toggle_button = get_text(
-            language,
-            "notifications_disable_button"
-        )
+        toggle_button = get_text(language, "notifications_disable_button")
     else:
-        toggle_button = get_text(
-            language,
-            "notifications_enable_button"
-        )
-
-    markup.row(
-        types.KeyboardButton(
-            toggle_button
-        )
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            get_text(
-                language,
-                "notifications_time_button"
-            )
-        ),
-        types.KeyboardButton(
-            get_text(
-                language,
-                "notifications_timezone_button"
-            )
-        )
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            get_text(
-                language,
-                "back_button"
-            )
-        )
-    )
-
+        toggle_button = get_text(language, "notifications_enable_button")
+    markup.row(types.KeyboardButton(toggle_button))
+    markup.row(types.KeyboardButton(get_text(language, "notifications_time_button")), types.KeyboardButton(get_text(language, "notifications_timezone_button")))
+    markup.row(types.KeyboardButton(get_text(language, "back_button")))
     return markup
 
 def notification_time_menu(language="fr"):
-    markup = types.ReplyKeyboardMarkup(
-        resize_keyboard=True
-    )
-
-    markup.row(
-        types.KeyboardButton("07:00"),
-        types.KeyboardButton("08:00")
-    )
-
-    markup.row(
-        types.KeyboardButton("09:00"),
-        types.KeyboardButton("10:00")
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            get_text(language, "back_button")
-        )
-    )
-
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    markup.row(types.KeyboardButton("07:00"), types.KeyboardButton("08:00"))
+    markup.row(types.KeyboardButton("09:00"), types.KeyboardButton("10:00"))
+    markup.row(types.KeyboardButton(get_text(language, "back_button")))
     return markup
 
 def notification_timezone_menu(language="fr"):
-    markup = types.ReplyKeyboardMarkup(
-        resize_keyboard=True
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            "🇮🇸 Atlantic/Reykjavik"
-        ),
-        types.KeyboardButton(
-            "🇫🇷 Europe/Paris"
-        )
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            "🇬🇧 Europe/London"
-        ),
-        types.KeyboardButton(
-            "🇺🇸 America/New_York"
-        )
-    )
-
-    markup.row(
-        types.KeyboardButton(
-            get_text(
-                language,
-                "back_button"
-            )
-        )
-    )
-
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    markup.row(types.KeyboardButton("🇮🇸 Atlantic/Reykjavik"), types.KeyboardButton("🇫🇷 Europe/Paris"))
+    markup.row(types.KeyboardButton("🇬🇧 Europe/London"), types.KeyboardButton("🇺🇸 America/New_York"))
+    markup.row(types.KeyboardButton(get_text(language, "back_button")))
     return markup
 
 def signs_menu(language="fr"):
-    markup = types.ReplyKeyboardMarkup(
-        resize_keyboard=True,
-        one_time_keyboard=True
-    )
-
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True, one_time_keyboard=True)
     signs = SIGNS_ALL_LANG.get(language, SIGNS_ALL_LANG["fr"])
-
     for index in range(0, len(signs), 2):
-        markup.row(
-            types.KeyboardButton(
-                signs[index]
-            ),
-            types.KeyboardButton(
-                signs[index + 1]
-            )
-        )
-
+        markup.row(types.KeyboardButton(signs[index]), types.KeyboardButton(signs[index + 1]))
     return markup
 
 # ============================================
@@ -1311,59 +780,24 @@ def signs_menu(language="fr"):
 
 @bot.message_handler(commands=["start"])
 def start(message):
-    # ASTROVIBE REFERRAL START CAPTURE
     try:
-        from referral_engine import (
-            capture_referral_start,
-        )
-
-        capture_referral_start(
-            get_db_connection,
-            message.from_user.id,
-            message.text or "",
-        )
+        from referral_engine import capture_referral_start
+        capture_referral_start(get_db_connection, message.from_user.id, message.text or "")
     except Exception as referral_error:
-        print(
-            "REFERRAL START CAPTURE ERROR:",
-            repr(referral_error),
-            flush=True,
-        )
+        print("REFERRAL START CAPTURE ERROR:", repr(referral_error), flush=True)
 
     create_or_update_user(message)
-
     user_id = message.from_user.id
     sign = get_user_sign(user_id)
     language = get_user_language(user_id)
 
-    display_sign = sign
-
     if not sign:
-        bot.send_message(
-            message.chat.id,
-            get_text(
-                language,
-                "choose_sign"
-            ),
-            reply_markup=signs_menu(language)
-        )
+        bot.send_message(message.chat.id, get_text(language, "choose_sign"), reply_markup=signs_menu(language))
         return
 
     bot.send_message(
         message.chat.id,
-        (
-            get_text(language, "welcome")
-            + "\n\n"
-            + get_text(
-                language,
-                "your_sign",
-                sign=display_sign
-            )
-            + "\n\n"
-            + get_text(
-                language,
-                "what_today"
-            )
-        ),
+        get_text(language, "welcome") + "\n\n" + get_text(language, "your_sign", sign=sign) + "\n\n" + get_text(language, "what_today"),
         reply_markup=main_menu(language)
     )
 
@@ -1372,20 +806,13 @@ def start(message):
 # CHOIX DU SIGNE
 # ==================================================
 
-@bot.message_handler(
-    func=lambda message: (
-        any(message.text in signs for signs in SIGNS_ALL_LANG.values())
-    )
-)
+@bot.message_handler(func=lambda message: any(message.text in signs for signs in SIGNS_ALL_LANG.values()))
 def choose_sign(message):
     create_or_update_user(message)
-
     user_id = message.from_user.id
     language = get_user_language(user_id)
-
     selected_sign = message.text
     
-    # On trouve le signe "français" de référence pour la base de données
     db_sign = selected_sign
     for lang_code, signs_list in SIGNS_ALL_LANG.items():
         if selected_sign in signs_list:
@@ -1395,61 +822,32 @@ def choose_sign(message):
 
     if user_id in premium_compatibility_requests:
         premium_compatibility_requests.discard(user_id)
-
         first_sign = get_user_sign(user_id)
         second_sign = db_sign
 
         if not first_sign:
-            bot.send_message(
-                message.chat.id,
-                get_text(
-                    language,
-                    "need_sign"
-                ),
-                reply_markup=signs_menu(language)
-            )
+            bot.send_message(message.chat.id, get_text(language, "need_sign"), reply_markup=signs_menu(language))
             return
 
-        result = generate_premium_feature(
-            feature="compatibility",
-            sign=first_sign,
-            second_sign=second_sign,
-            language=language,
-            user_id=user_id
-        )
+        result = generate_premium_feature(feature="compatibility", sign=first_sign, second_sign=second_sign, language=language, user_id=user_id)
 
         if result["status"] == "success":
-            bot.send_message(
-                message.chat.id,
-                result["content"],
-                reply_markup=premium_menu(language)
-            )
+            content = result["content"]
+            if language in ("es", "ar", "ru"):
+                content = translate_text_with_ai(content, language)
+            bot.send_message(message.chat.id, content, reply_markup=premium_menu(language))
             return
 
-        error_text = get_text(language, "compatibility_error")
-
-        bot.send_message(
-            message.chat.id,
-            error_text,
-            reply_markup=premium_menu(language)
-        )
+        bot.send_message(message.chat.id, get_text(language, "compatibility_error"), reply_markup=premium_menu(language))
         return
 
     if user_id in compatibility_requests:
         compatibility_requests.discard(user_id)
-
         first_sign = get_user_sign(user_id)
         second_sign = db_sign
 
         if not first_sign:
-            bot.send_message(
-                message.chat.id,
-                get_text(
-                    language,
-                    "need_sign"
-                ),
-                reply_markup=signs_menu(language)
-            )
+            bot.send_message(message.chat.id, get_text(language, "need_sign"), reply_markup=signs_menu(language))
             return
 
         if language == "en":
@@ -1458,36 +856,14 @@ def choose_sign(message):
             compatibility = generate_compatibility(first_sign, second_sign, language)
 
         if not compatibility:
-            bot.send_message(
-                message.chat.id,
-                get_text(
-                    language,
-                    "compatibility_error"
-                )
-            )
+            bot.send_message(message.chat.id, get_text(language, "compatibility_error"))
             return
 
-        bot.send_message(
-            message.chat.id,
-            compatibility,
-            reply_markup=main_menu(language)
-        )
+        bot.send_message(message.chat.id, compatibility, reply_markup=main_menu(language))
         return
 
-    save_user_sign(
-        user_id,
-        db_sign
-    )
-
-    bot.send_message(
-        message.chat.id,
-        get_text(
-            language,
-            "sign_saved",
-            sign=selected_sign
-        ),
-        reply_markup=main_menu(language)
-    )
+    save_user_sign(user_id, db_sign)
+    bot.send_message(message.chat.id, get_text(language, "sign_saved", sign=selected_sign), reply_markup=main_menu(language))
 
 
 # ==================================================
@@ -1496,25 +872,11 @@ def choose_sign(message):
 
 def show_horoscope(message):
     create_or_update_user(message)
-
-    sign = get_user_sign(
-        message.from_user.id
-    )
-
-    language = get_user_language(
-        message.from_user.id
-    )
+    sign = get_user_sign(message.from_user.id)
+    language = get_user_language(message.from_user.id)
 
     if not sign:
-        bot.send_message(
-            message.chat.id,
-            get_text(
-                language,
-                "need_sign"
-            ),
-            reply_markup=signs_menu(language)
-
-        )
+        bot.send_message(message.chat.id, get_text(language, "need_sign"), reply_markup=signs_menu(language))
         return
 
     if language == "en":
@@ -1523,20 +885,10 @@ def show_horoscope(message):
         horoscope = generate_daily_horoscope(sign, language)
 
     if not horoscope:
-        bot.send_message(
-            message.chat.id,
-            get_text(
-                language,
-                "horoscope_error"
-            )
-        )
+        bot.send_message(message.chat.id, get_text(language, "horoscope_error"))
         return
 
-    bot.send_message(
-        message.chat.id,
-        horoscope,
-        reply_markup=main_menu(language)
-    )
+    bot.send_message(message.chat.id, horoscope, reply_markup=main_menu(language))
 
 
 # ==================================================
@@ -1545,26 +897,15 @@ def show_horoscope(message):
 
 def show_points(message):
     create_or_update_user(message)
-
     user_id = message.from_user.id
     language = get_user_language(user_id)
-
     profile = get_user_profile(user_id)
 
     if not profile:
-        bot.send_message(
-            message.chat.id,
-            get_text(
-                language,
-                "user_not_found"
-            ),
-            reply_markup=main_menu(language)
-        )
+        bot.send_message(message.chat.id, get_text(language, "user_not_found"), reply_markup=main_menu(language))
         return
 
     sign, points, level, streak, last_bonus, premium = profile
-
-    # On récupère le nom du signe dans la langue de l'utilisateur
     display_sign = sign or "Not specified"
     if sign:
         fr_signs = SIGNS_ALL_LANG["fr"]
@@ -1573,9 +914,7 @@ def show_points(message):
             display_sign = SIGNS_ALL_LANG.get(language, SIGNS_ALL_LANG["fr"])[index]
 
     level_name = get_level_name(level, language)
-
     premium_text = get_text(language, "active") if premium else get_text(language, "free")
-
     next_target = get_next_level_target(level)
 
     if next_target:
@@ -1598,11 +937,7 @@ def show_points(message):
         f"{progression_text}"
     )
 
-    bot.send_message(
-        message.chat.id,
-        message_text,
-        reply_markup=main_menu(language)
-    )
+    bot.send_message(message.chat.id, message_text, reply_markup=main_menu(language))
 
 
 @bot.message_handler(commands=["points"])
@@ -1615,143 +950,50 @@ def points_command(message):
 # ==================================================
 def show_daily_bonus(message):
     create_or_update_user(message)
-
     user_id = message.from_user.id
     language = get_user_language(user_id)
-
     result = claim_daily_bonus(user_id)
 
     if result["status"] == "user_not_found":
-        bot.send_message(
-            message.chat.id,
-            get_text(
-                language,
-                "user_not_found"
-            ),
-            reply_markup=main_menu(language)
-        )
+        bot.send_message(message.chat.id, get_text(language, "user_not_found"), reply_markup=main_menu(language))
         return
 
     if result["status"] == "already_claimed":
         message_text = (
-            get_text(
-                language,
-                "bonus_already"
-            )
-            + "\n\n"
-            + get_text(
-                language,
-                "balance",
-                points=result["points"]
-            )
-            + "\n"
-            + get_text(
-                language,
-                "bonus_streak",
-                streak=result["streak"]
-            )
-            + "\n\n"
-            + get_text(
-                language,
-                "bonus_return"
-            )
+            get_text(language, "bonus_already") + "\n\n" +
+            get_text(language, "balance", points=result["points"]) + "\n" +
+            get_text(language, "bonus_streak", streak=result["streak"]) + "\n\n" +
+            get_text(language, "bonus_return")
         )
-
-        bot.send_message(
-            message.chat.id,
-            message_text,
-            reply_markup=main_menu(language)
-        )
+        bot.send_message(message.chat.id, message_text, reply_markup=main_menu(language))
         return
 
-    message_text = (
-        get_text(
-            language,
-            "bonus_claimed_title"
-        )
-        + "\n\n"
-        + get_text(
-            language,
-            "base_bonus",
-            points=result["base_reward"]
-        )
-    )
+    message_text = get_text(language, "bonus_claimed_title") + "\n\n" + get_text(language, "base_bonus", points=result["base_reward"])
 
     if result["streak_reward"] > 0:
-        message_text += (
-            "\n"
-            + get_text(
-                language,
-                "streak_bonus",
-                points=result["streak_reward"]
-            )
-        )
+        message_text += "\n" + get_text(language, "streak_bonus", points=result["streak_reward"])
 
     message_text += (
-        "\n\n"
-        + get_text(
-            language,
-            "total_reward",
-            points=result["total_reward"]
-        )
-        + "\n"
-        + get_text(
-            language,
-            "new_balance",
-            points=result["points"]
-        )
-        + "\n"
-        + get_text(
-            language,
-            "current_streak",
-            streak=result["streak"]
-        )
+        "\n\n" + get_text(language, "total_reward", points=result["total_reward"]) + "\n" +
+        get_text(language, "new_balance", points=result["points"]) + "\n" +
+        get_text(language, "current_streak", streak=result["streak"])
     )
 
     if result["level_up"]:
         level_name = get_level_name(result["level"], language)
+        message_text += "\n\n" + get_text(language, "level_up", level=result["level"], name=level_name)
 
-        message_text += (
-            "\n\n"
-            + get_text(
-                language,
-                "level_up",
-                level=result["level"],
-                name=level_name
-            )
-        )
-
-    message_text += (
-        "\n\n"
-        + get_text(
-            language,
-            "come_back_tomorrow"
-        )
-    )
-
-    bot.send_message(
-        message.chat.id,
-        message_text,
-        reply_markup=main_menu(language)
-    )
+    message_text += "\n\n" + get_text(language, "come_back_tomorrow")
+    bot.send_message(message.chat.id, message_text, reply_markup=main_menu(language))
 
 
 @bot.message_handler(commands=["bonus"])
 def bonus_command(message):
     show_daily_bonus(message)
 
-@bot.message_handler(
-    func=lambda message: message.text in (
-        "🇫🇷 Français",
-        "🇬🇧 English",
-        "🇪🇸 Español",
-        "🇸🇦 العربية",
-        "🇷🇺 Русский"
-    )
-)
+@bot.message_handler(func=lambda message: message.text in ("🇫🇷 Français", "🇬🇧 English", "🇪🇸 Español", "🇸🇦 العربية", "🇷🇺 Русский"))
 def choose_language(message):
     create_or_update_user(message)
-
     user_id = message.from_user.id
 
     if message.text == "🇬🇧 English":
@@ -1765,19 +1007,8 @@ def choose_language(message):
     else:
         language = "fr"
 
-    save_user_language(
-        user_id,
-        language
-    )
-
-    bot.send_message(
-        message.chat.id,
-        get_text(
-            language,
-            "language_saved"
-        ),
-        reply_markup=main_menu(language)
-    )
+    save_user_language(user_id, language)
+    bot.send_message(message.chat.id, get_text(language, "language_saved"), reply_markup=main_menu(language))
 
 
 # ==================================================
@@ -1787,857 +1018,301 @@ def choose_language(message):
 @bot.message_handler(func=lambda message: True)
 def menu(message):
     create_or_update_user(message)
-
     user_id = message.from_user.id
     language = get_user_language(user_id)
-
-    message_text = (
-        message.text.strip()
-        if isinstance(message.text, str)
-        else ""
-    )
-
-    command_name = (
-        message_text.split()[0]
-        if message_text
-        else ""
-    )
-
+    message_text = message.text.strip() if isinstance(message.text, str) else ""
+    command_name = message_text.split()[0] if message_text else ""
     command_name = command_name.split("@")[0]
 
     if command_name == "/supportreply":
-        from paysupport_admin import (
-            get_admin_resolution_text,
-            is_support_admin,
-            process_admin_reply,
-        )
-
+        from paysupport_admin import get_admin_resolution_text, is_support_admin, process_admin_reply
         if not is_support_admin(user_id):
             return
-
-        admin_result = process_admin_reply(
-            bot=bot,
-            get_db_connection=get_db_connection,
-            admin_user_id=user_id,
-            command_text=message.text,
-        )
-
-        bot.send_message(
-            message.chat.id,
-            get_admin_resolution_text(
-                admin_result
-            ),
-        )
-
+        admin_result = process_admin_reply(bot=bot, get_db_connection=get_db_connection, admin_user_id=user_id, command_text=message.text)
+        bot.send_message(message.chat.id, get_admin_resolution_text(admin_result))
         return
 
     try:
-        from referral_engine import (
-            build_referral_reward_message,
-            finalize_pending_referral,
-        )
-
-        referral_result = (
-            finalize_pending_referral(
-                get_db_connection,
-                user_id,
-                calculate_level,
-            )
-        )
-
+        from referral_engine import build_referral_reward_message, finalize_pending_referral
+        referral_result = finalize_pending_referral(get_db_connection, user_id, calculate_level)
         if referral_result.get("success"):
-            bot.send_message(
-                referral_result["referrer_user_id"],
-                build_referral_reward_message(
-                    "referrer",
-                    referral_result["referrer_reward"],
-                    get_user_language(referral_result["referrer_user_id"]),
-                ),
-            )
-
-            bot.send_message(
-                referral_result["referred_user_id"],
-                build_referral_reward_message(
-                    "referred",
-                    referral_result["referred_reward"],
-                    language,
-                ),
-            )
+            bot.send_message(referral_result["referrer_user_id"], build_referral_reward_message("referrer", referral_result["referrer_reward"], get_user_language(referral_result["referrer_user_id"])))
+            bot.send_message(referral_result["referred_user_id"], build_referral_reward_message("referred", referral_result["referred_reward"], language))
     except Exception as referral_error:
-        print(
-            "REFERRAL FINALIZATION ERROR:",
-            repr(referral_error),
-            flush=True,
-        )
+        print("REFERRAL FINALIZATION ERROR:", repr(referral_error), flush=True)
 
     if command_name in ("/rewards", "/recompenses"):
-        from level_rewards_engine import (
-            build_rewards_summary,
-            build_unlocked_content,
-        )
-
+        from level_rewards_engine import build_rewards_summary, build_unlocked_content
         try:
             with get_db_connection() as conn:
                 with conn.cursor() as cursor:
-                    cursor.execute(
-                        """
-                        SELECT points, sign
-                        FROM users
-                        WHERE telegram_id = %s
-                        """,
-                        (user_id,),
-                    )
+                    cursor.execute("SELECT points, sign FROM users WHERE telegram_id = %s", (user_id,))
                     reward_user = cursor.fetchone()
         except Exception as reward_error:
             print("LEVEL REWARDS READ ERROR:", repr(reward_error), flush=True)
             reward_user = None
 
-        reward_points = 0
-        reward_sign = None
-
-        if reward_user:
-            reward_points = int(reward_user[0] or 0)
-            reward_sign = reward_user[1]
-
-        reward_message = (
-            build_rewards_summary(reward_points, language)
-            + "\n\n"
-            + build_unlocked_content(reward_points, reward_sign, language)
-        )
-
-        bot.send_message(
-            message.chat.id,
-            reward_message,
-            reply_markup=main_menu(language),
-        )
+        reward_points = int(reward_user[0] or 0) if reward_user else 0
+        reward_sign = reward_user[1] if reward_user else None
+        reward_message = build_rewards_summary(reward_points, language) + "\n\n" + build_unlocked_content(reward_points, reward_sign, language)
+        bot.send_message(message.chat.id, reward_message, reply_markup=main_menu(language))
         return
 
-    if message_text in (
-        get_text("fr", "invite_friend_button"),
-        get_text("en", "invite_friend_button"),
-        get_text("es", "invite_friend_button"),
-        get_text("ar", "invite_friend_button"),
-        get_text("ru", "invite_friend_button"),
-    ):
-        from referral_engine import (
-            build_invite_message,
-            get_referral_stats,
-        )
-
+    if message_text in (get_text("fr", "invite_friend_button"), get_text("en", "invite_friend_button"), get_text("es", "invite_friend_button"), get_text("ar", "invite_friend_button"), get_text("ru", "invite_friend_button")):
+        from referral_engine import build_invite_message, get_referral_stats
         referral_stats = get_referral_stats(get_db_connection, user_id)
         invite_text = build_invite_message(user_id, language)
-
-        invite_text += (
-            f"\n\n📊 {get_text(language, 'successful_referrals')}: {referral_stats['successful_referrals']}"
-            f"\n⭐ {get_text(language, 'referral_points_earned')}: {referral_stats['points_earned']}"
-        )
-
-        bot.send_message(
-            message.chat.id,
-            invite_text,
-            reply_markup=main_menu(language),
-        )
+        invite_text += f"\n\n📊 {get_text(language, 'successful_referrals')}: {referral_stats['successful_referrals']}\n⭐ {get_text(language, 'referral_points_earned')}: {referral_stats['points_earned']}"
+        bot.send_message(message.chat.id, invite_text, reply_markup=main_menu(language))
         return
 
     if command_name == "/invite":
-        from referral_engine import (
-            build_invite_message,
-            get_referral_stats,
-        )
-
+        from referral_engine import build_invite_message, get_referral_stats
         referral_stats = get_referral_stats(get_db_connection, user_id)
         invite_text = build_invite_message(user_id, language)
-
-        invite_text += (
-            f"\n\n📊 {get_text(language, 'successful_referrals')}: {referral_stats['successful_referrals']}"
-            f"\n⭐ {get_text(language, 'referral_points_earned')}: {referral_stats['points_earned']}"
-        )
-
-        bot.send_message(
-            message.chat.id,
-            invite_text,
-            reply_markup=main_menu(language),
-        )
+        invite_text += f"\n\n📊 {get_text(language, 'successful_referrals')}: {referral_stats['successful_referrals']}\n⭐ {get_text(language, 'referral_points_earned')}: {referral_stats['points_earned']}"
+        bot.send_message(message.chat.id, invite_text, reply_markup=main_menu(language))
         return
 
     if command_name == "/paysupport":
-        from paysupport_flow import (
-            get_category_label,
-            get_support_intro,
-        )
-
+        from paysupport_flow import get_category_label, get_support_intro
         markup = types.InlineKeyboardMarkup()
-
         for category in ("profile", "premium", "payment", "subscription", "refund", "other"):
-            markup.add(
-                types.InlineKeyboardButton(
-                    text=get_category_label(category, language),
-                    callback_data="paysupport:" + category,
-                )
-            )
-
-        bot.send_message(
-            message.chat.id,
-            get_support_intro(language),
-            reply_markup=markup,
-        )
+            markup.add(types.InlineKeyboardButton(text=get_category_label(category, language), callback_data="paysupport:" + category))
+        bot.send_message(message.chat.id, get_support_intro(language), reply_markup=markup)
         return
 
     if command_name == "/terms":
-        from terms_engine import (
-            get_terms,
-            split_terms,
-        )
-
+        from terms_engine import get_terms, split_terms
         terms_text = get_terms(language)
-
         for part in split_terms(terms_text):
-            bot.send_message(
-                message.chat.id,
-                part,
-            )
+            bot.send_message(message.chat.id, part)
         return
 
-    horoscope_buttons = (
-        get_text("fr", "horoscope_button"),
-        get_text("en", "horoscope_button"),
-        get_text("es", "horoscope_button"),
-        get_text("ar", "horoscope_button"),
-        get_text("ru", "horoscope_button"),
-    )
-
-    compatibility_buttons = (
-        get_text("fr", "compatibility_button"),
-        get_text("en", "compatibility_button"),
-        get_text("es", "compatibility_button"),
-        get_text("ar", "compatibility_button"),
-        get_text("ru", "compatibility_button"),
-    )
-
-    bonus_buttons = (
-        get_text("fr", "bonus_button"),
-        get_text("en", "bonus_button"),
-        get_text("es", "bonus_button"),
-        get_text("ar", "bonus_button"),
-        get_text("ru", "bonus_button"),
-    )
-
-    points_buttons = (
-        get_text("fr", "points_button"),
-        get_text("en", "points_button"),
-        get_text("es", "points_button"),
-        get_text("ar", "points_button"),
-        get_text("ru", "points_button"),
-    )
-
-    premium_buttons = (
-        get_text("fr", "premium_button"),
-        get_text("en", "premium_button"),
-        get_text("es", "premium_button"),
-        get_text("ar", "premium_button"),
-        get_text("ru", "premium_button"),
-    )
-
-    premium_week_buttons = (
-        get_text("fr", "premium_week_button"),
-        get_text("en", "premium_week_button"),
-        get_text("es", "premium_week_button"),
-        get_text("ar", "premium_week_button"),
-        get_text("ru", "premium_week_button"),
-    )
-
-    premium_daily_buttons = (
-        get_text("fr", "premium_daily_button"),
-        get_text("en", "premium_daily_button"),
-        get_text("es", "premium_daily_button"),
-        get_text("ar", "premium_daily_button"),
-        get_text("ru", "premium_daily_button"),
-    )
-
-    premium_month_buttons = (
-        get_text("fr", "premium_month_button"),
-        get_text("en", "premium_month_button"),
-        get_text("es", "premium_month_button"),
-        get_text("ar", "premium_month_button"),
-        get_text("ru", "premium_month_button"),
-    )
-
-    premium_year_buttons = (
-        get_text("fr", "premium_year_button"),
-        get_text("en", "premium_year_button"),
-        get_text("es", "premium_year_button"),
-        get_text("ar", "premium_year_button"),
-        get_text("ru", "premium_year_button"),
-    )
-
-    premium_compatibility_buttons = (
-        get_text("fr", "premium_compatibility_button"),
-        get_text("en", "premium_compatibility_button"),
-        get_text("es", "premium_compatibility_button"),
-        get_text("ar", "premium_compatibility_button"),
-        get_text("ru", "premium_compatibility_button"),
-    )
-
-    premium_notifications_buttons = (
-        get_text("fr", "premium_morning_button"),
-        get_text("en", "premium_morning_button"),
-        get_text("es", "premium_morning_button"),
-        get_text("ar", "premium_morning_button"),
-        get_text("ru", "premium_morning_button"),
-    )
-
-    premium_subscription_buttons = (
-        get_text("fr", "premium_subscription_button"),
-        get_text("en", "premium_subscription_button"),
-        get_text("es", "premium_subscription_button"),
-        get_text("ar", "premium_subscription_button"),
-        get_text("ru", "premium_subscription_button"),
-    )
-
-    notifications_enable_buttons = (
-        get_text("fr", "notifications_enable_button"),
-        get_text("en", "notifications_enable_button"),
-        get_text("es", "notifications_enable_button"),
-        get_text("ar", "notifications_enable_button"),
-        get_text("ru", "notifications_enable_button"),
-    )
-
-    notifications_disable_buttons = (
-        get_text("fr", "notifications_disable_button"),
-        get_text("en", "notifications_disable_button"),
-        get_text("es", "notifications_disable_button"),
-        get_text("ar", "notifications_disable_button"),
-        get_text("ru", "notifications_disable_button"),
-    )
-
-    notifications_time_buttons = (
-        get_text("fr", "notifications_time_button"),
-        get_text("en", "notifications_time_button"),
-        get_text("es", "notifications_time_button"),
-        get_text("ar", "notifications_time_button"),
-        get_text("ru", "notifications_time_button"),
-    )
-
-    notification_time_choices = (
-        "07:00", "08:00", "09:00", "10:00"
-    )
-
-    notifications_timezone_buttons = (
-        get_text("fr", "notifications_timezone_button"),
-        get_text("en", "notifications_timezone_button"),
-        get_text("es", "notifications_timezone_button"),
-        get_text("ar", "notifications_timezone_button"),
-        get_text("ru", "notifications_timezone_button"),
-    )
-
-    notification_timezone_choices = {
-        "🇮🇸 Atlantic/Reykjavik": "Atlantic/Reykjavik",
-        "🇫🇷 Europe/Paris": "Europe/Paris",
-        "🇬🇧 Europe/London": "Europe/London",
-        "🇺🇸 America/New_York": "America/New_York"
-    }
-
-    language_buttons = (
-        get_text("fr", "language_button"),
-        get_text("en", "language_button"),
-        get_text("es", "language_button"),
-        get_text("ar", "language_button"),
-        get_text("ru", "language_button"),
-    )
-
-    settings_sign_buttons = (
-        get_text("fr", "settings_sign_button"),
-        get_text("en", "settings_sign_button"),
-        get_text("es", "settings_sign_button"),
-        get_text("ar", "settings_sign_button"),
-        get_text("ru", "settings_sign_button"),
-    )
-
-    settings_buttons = (
-        get_text("fr", "settings_button"),
-        get_text("en", "settings_button"),
-        get_text("es", "settings_button"),
-        get_text("ar", "settings_button"),
-        get_text("ru", "settings_button"),
-    )
-
-    back_buttons = (
-        get_text("fr", "back_button"),
-        get_text("en", "back_button"),
-        get_text("es", "back_button"),
-        get_text("ar", "back_button"),
-        get_text("ru", "back_button"),
-    )
-    
-    profile_buttons = (
-        get_text("fr", "profile_title"),
-        get_text("en", "profile_title"),
-        get_text("es", "profile_title"),
-        get_text("ar", "profile_title"),
-        get_text("ru", "profile_title"),
-    )
+    horoscope_buttons = tuple(get_text(lang, "horoscope_button") for lang in ("fr", "en", "es", "ar", "ru"))
+    compatibility_buttons = tuple(get_text(lang, "compatibility_button") for lang in ("fr", "en", "es", "ar", "ru"))
+    bonus_buttons = tuple(get_text(lang, "bonus_button") for lang in ("fr", "en", "es", "ar", "ru"))
+    points_buttons = tuple(get_text(lang, "points_button") for lang in ("fr", "en", "es", "ar", "ru"))
+    premium_buttons = tuple(get_text(lang, "premium_button") for lang in ("fr", "en", "es", "ar", "ru"))
+    premium_week_buttons = tuple(get_text(lang, "premium_week_button") for lang in ("fr", "en", "es", "ar", "ru"))
+    premium_daily_buttons = tuple(get_text(lang, "premium_daily_button") for lang in ("fr", "en", "es", "ar", "ru"))
+    premium_month_buttons = tuple(get_text(lang, "premium_month_button") for lang in ("fr", "en", "es", "ar", "ru"))
+    premium_year_buttons = tuple(get_text(lang, "premium_year_button") for lang in ("fr", "en", "es", "ar", "ru"))
+    premium_compatibility_buttons = tuple(get_text(lang, "premium_compatibility_button") for lang in ("fr", "en", "es", "ar", "ru"))
+    premium_notifications_buttons = tuple(get_text(lang, "premium_morning_button") for lang in ("fr", "en", "es", "ar", "ru"))
+    premium_subscription_buttons = tuple(get_text(lang, "premium_subscription_button") for lang in ("fr", "en", "es", "ar", "ru"))
+    notifications_enable_buttons = tuple(get_text(lang, "notifications_enable_button") for lang in ("fr", "en", "es", "ar", "ru"))
+    notifications_disable_buttons = tuple(get_text(lang, "notifications_disable_button") for lang in ("fr", "en", "es", "ar", "ru"))
+    notifications_time_buttons = tuple(get_text(lang, "notifications_time_button") for lang in ("fr", "en", "es", "ar", "ru"))
+    notification_time_choices = ("07:00", "08:00", "09:00", "10:00")
+    notifications_timezone_buttons = tuple(get_text(lang, "notifications_timezone_button") for lang in ("fr", "en", "es", "ar", "ru"))
+    notification_timezone_choices = {"🇮🇸 Atlantic/Reykjavik": "Atlantic/Reykjavik", "🇫🇷 Europe/Paris": "Europe/Paris", "🇬🇧 Europe/London": "Europe/London", "🇺🇸 America/New_York": "America/New_York"}
+    language_buttons = tuple(get_text(lang, "language_button") for lang in ("fr", "en", "es", "ar", "ru"))
+    settings_sign_buttons = tuple(get_text(lang, "settings_sign_button") for lang in ("fr", "en", "es", "ar", "ru"))
+    settings_buttons = tuple(get_text(lang, "settings_button") for lang in ("fr", "en", "es", "ar", "ru"))
+    back_buttons = tuple(get_text(lang, "back_button") for lang in ("fr", "en", "es", "ar", "ru"))
+    profile_buttons = tuple(get_text(lang, "profile_title") for lang in ("fr", "en", "es", "ar", "ru"))
 
     if message.text in horoscope_buttons:
         show_horoscope(message)
 
     elif message.text in compatibility_buttons:
         first_sign = get_user_sign(user_id)
-
         if not first_sign:
-            bot.send_message(
-                message.chat.id,
-                get_text(
-                    language,
-                    "need_sign"
-                ),
-                reply_markup=signs_menu(language)
-            )
+            bot.send_message(message.chat.id, get_text(language, "need_sign"), reply_markup=signs_menu(language))
             return
-            
         display_first_sign = first_sign
         fr_signs = SIGNS_ALL_LANG["fr"]
         if first_sign in fr_signs:
             index = fr_signs.index(first_sign)
             display_first_sign = SIGNS_ALL_LANG.get(language, SIGNS_ALL_LANG["fr"])[index]
-
         compatibility_requests.add(user_id)
-
-        bot.send_message(
-            message.chat.id,
-            get_text(
-                language,
-                "choose_partner_sign",
-                sign=display_first_sign
-            ),
-            reply_markup=signs_menu(language)
-        )
+        bot.send_message(message.chat.id, get_text(language, "choose_partner_sign", sign=display_first_sign), reply_markup=signs_menu(language))
 
     elif message.text in bonus_buttons:
         show_daily_bonus(message)
-        
     elif message.text in points_buttons:
         show_points(message)
 
     elif message.text in premium_buttons:
-        bot.send_message(
-            message.chat.id,
-            (
-                get_text(language, "premium_menu_title")
-                + "\n\n"
-                + get_text(language, "premium_menu_intro")
-            ),
-            reply_markup=premium_menu(language)
-        )
+        bot.send_message(message.chat.id, get_text(language, "premium_menu_title") + "\n\n" + get_text(language, "premium_menu_intro"), reply_markup=premium_menu(language))
         
     elif message.text in premium_daily_buttons:
         if not is_premium(user_id):
             show_premium_locked(message)
             return
-
         sign = get_user_sign(user_id)
-
-        result = generate_premium_feature(
-            feature="daily",
-            sign=sign,
-            language=language,
-            user_id=user_id
-        )
-
+        result = generate_premium_feature(feature="daily", sign=sign, language=language, user_id=user_id)
         if result["status"] == "missing_sign":
-            bot.send_message(
-                message.chat.id,
-                get_text(language, "need_sign"),
-                reply_markup=signs_menu(language)
-            )
+            bot.send_message(message.chat.id, get_text(language, "need_sign"), reply_markup=signs_menu(language))
             return
-
         if result["status"] == "success":
-            bot.send_message(
-                message.chat.id,
-                result["content"],
-                reply_markup=premium_menu(language)
-            )
+            content = result["content"]
+            if language in ("es", "ar", "ru"):
+                content = translate_text_with_ai(content, language)
+            bot.send_message(message.chat.id, content, reply_markup=premium_menu(language))
             return
-
-        bot.send_message(
-            message.chat.id,
-            get_text(language, "horoscope_error"),
-            reply_markup=premium_menu(language)
-        )
+        bot.send_message(message.chat.id, get_text(language, "horoscope_error"), reply_markup=premium_menu(language))
 
     elif message.text in premium_week_buttons:
         if not is_premium(user_id):
             show_premium_locked(message)
             return
-
         sign = get_user_sign(user_id)
-
-        result = generate_premium_feature(
-            feature="weekly",
-            sign=sign,
-            language=language,
-            user_id=user_id
-        )
-
+        result = generate_premium_feature(feature="weekly", sign=sign, language=language, user_id=user_id)
         if result["status"] == "missing_sign":
-            bot.send_message(
-                message.chat.id,
-                get_text(language, "need_sign"),
-                reply_markup=signs_menu(language)
-            )
+            bot.send_message(message.chat.id, get_text(language, "need_sign"), reply_markup=signs_menu(language))
             return
-
         if result["status"] == "success":
-            bot.send_message(
-                message.chat.id,
-                result["content"],
-                reply_markup=premium_menu(language)
-            )
+            content = result["content"]
+            if language in ("es", "ar", "ru"):
+                content = translate_text_with_ai(content, language)
+            bot.send_message(message.chat.id, content, reply_markup=premium_menu(language))
             return
-
-        bot.send_message(
-            message.chat.id,
-            get_text(language, "horoscope_error"),
-            reply_markup=premium_menu(language)
-        )
+        bot.send_message(message.chat.id, get_text(language, "horoscope_error"), reply_markup=premium_menu(language))
 
     elif message.text in premium_month_buttons:
         if not is_premium(user_id):
             show_premium_locked(message)
             return
-
         sign = get_user_sign(user_id)
-
-        result = generate_premium_feature(
-            feature="monthly",
-            sign=sign,
-            language=language,
-            user_id=user_id
-        )
-
+        result = generate_premium_feature(feature="monthly", sign=sign, language=language, user_id=user_id)
         if result["status"] == "missing_sign":
-            bot.send_message(
-                message.chat.id,
-                get_text(language, "need_sign"),
-                reply_markup=signs_menu(language)
-            )
+            bot.send_message(message.chat.id, get_text(language, "need_sign"), reply_markup=signs_menu(language))
             return
-
         if result["status"] == "success":
-            bot.send_message(
-                message.chat.id,
-                result["content"],
-                reply_markup=premium_menu(language)
-            )
+            content = result["content"]
+            if language in ("es", "ar", "ru"):
+                content = translate_text_with_ai(content, language)
+            bot.send_message(message.chat.id, content, reply_markup=premium_menu(language))
             return
-
-        bot.send_message(
-            message.chat.id,
-            get_text(language, "horoscope_error"),
-            reply_markup=premium_menu(language)
-        )
+        bot.send_message(message.chat.id, get_text(language, "horoscope_error"), reply_markup=premium_menu(language))
 
     elif message.text in premium_year_buttons:
         if not is_premium(user_id):
             show_premium_locked(message)
             return
-
         sign = get_user_sign(user_id)
-
-        result = generate_premium_feature(
-            feature="yearly",
-            sign=sign,
-            language=language,
-            user_id=user_id
-        )
-
+        result = generate_premium_feature(feature="yearly", sign=sign, language=language, user_id=user_id)
         if result["status"] == "missing_sign":
-            bot.send_message(
-                message.chat.id,
-                get_text(language, "need_sign"),
-                reply_markup=signs_menu(language)
-            )
+            bot.send_message(message.chat.id, get_text(language, "need_sign"), reply_markup=signs_menu(language))
             return
-
         if result["status"] == "success":
-            bot.send_message(
-                message.chat.id,
-                result["content"],
-                reply_markup=premium_menu(language)
-            )
+            content = result["content"]
+            if language in ("es", "ar", "ru"):
+                content = translate_text_with_ai(content, language)
+            bot.send_message(message.chat.id, content, reply_markup=premium_menu(language))
             return
-
-        bot.send_message(
-            message.chat.id,
-            get_text(language, "horoscope_error"),
-            reply_markup=premium_menu(language)
-        )
+        bot.send_message(message.chat.id, get_text(language, "horoscope_error"), reply_markup=premium_menu(language))
 
     elif message.text in premium_compatibility_buttons:
         if not is_premium(user_id):
             show_premium_locked(message)
             return
-
         first_sign = get_user_sign(user_id)
-
         if not first_sign:
-            bot.send_message(
-                message.chat.id,
-                get_text(language, "need_sign"),
-                reply_markup=signs_menu(language)
-            )
+            bot.send_message(message.chat.id, get_text(language, "need_sign"), reply_markup=signs_menu(language))
             return
-
         premium_compatibility_requests.add(user_id)
-
         display_first_sign = first_sign
         fr_signs = SIGNS_ALL_LANG["fr"]
         if first_sign in fr_signs:
             index = fr_signs.index(first_sign)
             display_first_sign = SIGNS_ALL_LANG.get(language, SIGNS_ALL_LANG["fr"])[index]
-
-        message_text = (
-            f"{get_text(language, 'compatibility_title')}\n\n"
-            f"{get_text(language, 'sign_label', sign=display_first_sign)}\n\n"
-            f"{get_text(language, 'choose_partner_sign', sign='').split(':')[0]}:" 
-        )
-
-        bot.send_message(
-            message.chat.id,
-            message_text,
-            reply_markup=signs_menu(language)
-        )
+        message_text = f"{get_text(language, 'compatibility_title')}\n\n{get_text(language, 'sign_label', sign=display_first_sign)}\n\n{get_text(language, 'choose_partner_sign', sign='').split(':')[0]}:"
+        bot.send_message(message.chat.id, message_text, reply_markup=signs_menu(language))
         
     elif message.text in premium_notifications_buttons:
         if not is_premium(user_id):
             show_premium_locked(message)
             return
-
         notification_settings = get_notification_settings(user_id)
         enabled = notification_settings["enabled"]
         notification_time = notification_settings["time"]
         user_timezone = notification_settings["timezone"]
-
         status_text = get_text(language, "notifications_on") if enabled else get_text(language, "notifications_off")
         time_text = notification_time.strftime("%H:%M") if notification_time else "08:00"
         timezone_text = user_timezone if user_timezone else get_text(language, "notifications_no_timezone")
-
-        message_text = (
-            get_text(language, "notifications_title")
-            + "\n\n"
-            + get_text(language, "notifications_morning")
-            + "\n\n"
-            + get_text(language, "notifications_status", status=status_text)
-            + "\n"
-            + get_text(language, "notifications_time", time=time_text)
-            + "\n"
-            + get_text(language, "notifications_timezone", timezone=timezone_text)
-        )
-
-        bot.send_message(
-            message.chat.id,
-            message_text,
-            reply_markup=notifications_menu(language, enabled)
-        )
+        message_text = (get_text(language, "notifications_title") + "\n\n" + get_text(language, "notifications_morning") + "\n\n" + get_text(language, "notifications_status", status=status_text) + "\n" + get_text(language, "notifications_time", time=time_text) + "\n" + get_text(language, "notifications_timezone", timezone=timezone_text))
+        bot.send_message(message.chat.id, message_text, reply_markup=notifications_menu(language, enabled))
         
     elif message.text in notifications_enable_buttons:
         if not is_premium(user_id):
             show_premium_locked(message)
             return
-
         set_notifications_enabled(user_id, True)
         notification_settings = get_notification_settings(user_id)
-
-        bot.send_message(
-            message.chat.id,
-            get_text(language, "notifications_on"),
-            reply_markup=notifications_menu(language, notification_settings["enabled"])
-        )
+        bot.send_message(message.chat.id, get_text(language, "notifications_on"), reply_markup=notifications_menu(language, notification_settings["enabled"]))
 
     elif message.text in notifications_disable_buttons:
         if not is_premium(user_id):
             show_premium_locked(message)
             return
-
         set_notifications_enabled(user_id, False)
         notification_settings = get_notification_settings(user_id)
-
-        bot.send_message(
-            message.chat.id,
-            get_text(language, "notifications_off"),
-            reply_markup=notifications_menu(language, notification_settings["enabled"])
-        )
+        bot.send_message(message.chat.id, get_text(language, "notifications_off"), reply_markup=notifications_menu(language, notification_settings["enabled"]))
         
     elif message.text in notifications_time_buttons:
         if not is_premium(user_id):
             show_premium_locked(message)
             return
-
-        bot.send_message(
-            message.chat.id,
-            get_text(language, "notifications_choose_time"),
-            reply_markup=notification_time_menu(language)
-        )
+        bot.send_message(message.chat.id, get_text(language, "notifications_choose_time"), reply_markup=notification_time_menu(language))
         
     elif message.text in notifications_timezone_buttons:
         if not is_premium(user_id):
             show_premium_locked(message)
             return
-
-        bot.send_message(
-            message.chat.id,
-            get_text(language, "notifications_choose_timezone"),
-            reply_markup=notification_timezone_menu(language)
-        )
+        bot.send_message(message.chat.id, get_text(language, "notifications_choose_timezone"), reply_markup=notification_timezone_menu(language))
 
     elif message.text in notification_timezone_choices:
         if not is_premium(user_id):
             show_premium_locked(message)
             return
-
         timezone_name = notification_timezone_choices[message.text]
         set_notification_timezone(user_id, timezone_name)
         notification_settings = get_notification_settings(user_id)
-
-        bot.send_message(
-            message.chat.id,
-            get_text(language, "notifications_timezone_saved", timezone=timezone_name),
-            reply_markup=notifications_menu(language, notification_settings["enabled"])
-        )
+        bot.send_message(message.chat.id, get_text(language, "notifications_timezone_saved", timezone=timezone_name), reply_markup=notifications_menu(language, notification_settings["enabled"]))
 
     elif message.text in notification_time_choices:
         if not is_premium(user_id):
             show_premium_locked(message)
             return
-
         set_notification_time(user_id, message.text)
         notification_settings = get_notification_settings(user_id)
-
-        bot.send_message(
-            message.chat.id,
-            get_text(language, "notifications_time_saved", time=message.text),
-            reply_markup=notifications_menu(language, notification_settings["enabled"])
-        )
+        bot.send_message(message.chat.id, get_text(language, "notifications_time_saved", time=message.text), reply_markup=notifications_menu(language, notification_settings["enabled"]))
         
     elif message.text in premium_subscription_buttons:
         premium_active = is_premium(user_id)
         if not premium_active:
             from premium_stars_payment import build_premium_invoice
-
-            premium_invoice = build_premium_invoice(
-                user_id=user_id,
-                language=language,
-            )
-
-            premium_prices = [
-                types.LabeledPrice(
-                    label=item["label"],
-                    amount=item["amount"],
-                )
-                for item in premium_invoice["prices"]
-            ]
-
+            premium_invoice = build_premium_invoice(user_id=user_id, language=language)
+            premium_prices = [types.LabeledPrice(label=item["label"], amount=item["amount"]) for item in premium_invoice["prices"]]
             try:
-                import requests
-
-                telegram_invoice_payload = {
-                    "title": premium_invoice["title"],
-                    "description": premium_invoice["description"],
-                    "payload": premium_invoice["payload"],
-                    "provider_token": "",
-                    "currency": premium_invoice["currency"],
-                    "prices": premium_invoice["prices"],
-                    "subscription_period": premium_invoice["subscription_period"],
-                }
-
-                telegram_response = requests.post(
-                    f"https://api.telegram.org/bot{bot.token}/createInvoiceLink",
-                    json=telegram_invoice_payload,
-                    timeout=20,
-                )
-
+                telegram_invoice_payload = {"title": premium_invoice["title"], "description": premium_invoice["description"], "payload": premium_invoice["payload"], "provider_token": "", "currency": premium_invoice["currency"], "prices": premium_invoice["prices"], "subscription_period": premium_invoice["subscription_period"]}
+                telegram_response = requests.post(f"https://api.telegram.org/bot{bot.token}/createInvoiceLink", json=telegram_invoice_payload, timeout=20)
                 telegram_result = telegram_response.json()
-
                 if not telegram_response.ok or not telegram_result.get("ok"):
                     raise RuntimeError("Telegram sendInvoice failed: " + str(telegram_result.get("description")))
-
                 invoice_link = telegram_result.get("result")
-
                 premium_link_markup = types.InlineKeyboardMarkup()
-                premium_link_text = (
-                    "💎 Subscribe · 199 ⭐"
-                    if language == "en"
-                    else "💎 Devenir Premium · 199 ⭐"
-                )
-
-                premium_link_markup.add(
-                    types.InlineKeyboardButton(
-                        text=premium_link_text,
-                        url=invoice_link,
-                    )
-                )
-
-                premium_offer_text = (
-                    "💎 AstroVibe Premium\n\n"
-                    "199 ⭐ every 30 days.\n"
-                    "Tap the button below to subscribe."
-                    if language == "en"
-                    else
-                    "💎 AstroVibe Premium\n\n"
-                    "199 ⭐ tous les 30 jours.\n"
-                    "Appuie sur le bouton ci-dessous pour t’abonner."
-                )
-
-                bot.send_message(
-                    message.chat.id,
-                    premium_offer_text,
-                    reply_markup=premium_link_markup,
-                )
+                premium_link_text = "💎 Subscribe · 199 ⭐" if language == "en" else "💎 Devenir Premium · 199 ⭐"
+                premium_link_markup.add(types.InlineKeyboardButton(text=premium_link_text, url=invoice_link))
+                premium_offer_text = "💎 AstroVibe Premium\n\n199 ⭐ every 30 days.\nTap the button below to subscribe." if language == "en" else "💎 AstroVibe Premium\n\n199 ⭐ tous les 30 jours.\nAppuie sur le bouton ci-dessous pour t’abonner."
+                bot.send_message(message.chat.id, premium_offer_text, reply_markup=premium_link_markup)
             except Exception as error:
-                bot.send_message(
-                    message.chat.id,
-                    "⚠️ Erreur temporaire lors de la création de la facture Premium.",
-                )
+                bot.send_message(message.chat.id, "⚠️ Erreur temporaire lors de la création de la facture Premium.")
             return
 
         status_text = get_text(language, "subscription_premium") if premium_active else get_text(language, "subscription_free")
-
-        message_text = (
-            get_text(language, "subscription_title")
-            + "\n\n"
-            + get_text(language, "subscription_status", status=status_text)
-            + "\n\n"
-            + get_text(language, "subscription_features")
-        )
-
-        bot.send_message(
-            message.chat.id,
-            message_text,
-            reply_markup=premium_menu(language)
-        )
+        message_text = get_text(language, "subscription_title") + "\n\n" + get_text(language, "subscription_status", status=status_text) + "\n\n" + get_text(language, "subscription_features")
+        bot.send_message(message.chat.id, message_text, reply_markup=premium_menu(language))
 
     elif message.text in settings_buttons:
-        bot.send_message(
-            message.chat.id,
-            get_text(language, "settings_title"),
-            reply_markup=settings_menu(language)
-        )
+        bot.send_message(message.chat.id, get_text(language, "settings_title"), reply_markup=settings_menu(language))
         
     elif message.text == get_text(language, "birth_info_button"):
-        birth_info_requests[user_id] = {
-            "step": "birth_date",
-            "birth_date": None,
-            "birth_time": None,
-            "birth_time_known": None,
-            "birth_place": None,
-        }
-
-        bot.send_message(
-            message.chat.id,
-            get_text(language, "birth_info_intro")
-            + "\n\n"
-            + get_text(language, "birth_date_question")
-        )
+        birth_info_requests[user_id] = {"step": "birth_date", "birth_date": None, "birth_time": None, "birth_time_known": None, "birth_place": None}
+        bot.send_message(message.chat.id, get_text(language, "birth_info_intro") + "\n\n" + get_text(language, "birth_date_question"))
 
     elif user_id in birth_info_requests:
         birth_request = birth_info_requests[user_id]
@@ -2645,24 +1320,15 @@ def menu(message):
 
         if message.text == get_text(language, "back_button"):
             birth_info_requests.pop(user_id, None)
-            bot.send_message(
-                message.chat.id,
-                get_text(language, "settings_title"),
-                reply_markup=settings_menu(language)
-            )
+            bot.send_message(message.chat.id, get_text(language, "settings_title"), reply_markup=settings_menu(language))
 
         elif step == "birth_date":
             try:
                 parsed_date = datetime.strptime(message.text.strip(), "%d/%m/%Y").date()
-                if parsed_date > datetime.now().date():
-                    raise ValueError
+                if parsed_date > datetime.now().date(): raise ValueError
                 birth_request["birth_date"] = parsed_date
                 birth_request["step"] = "birth_time_choice"
-                bot.send_message(
-                    message.chat.id,
-                    get_text(language, "birth_time_question"),
-                    reply_markup=birth_time_choice_menu(language)
-                )
+                bot.send_message(message.chat.id, get_text(language, "birth_time_question"), reply_markup=birth_time_choice_menu(language))
             except ValueError:
                 bot.send_message(message.chat.id, get_text(language, "birth_date_invalid"))
 
@@ -2677,11 +1343,7 @@ def menu(message):
                 birth_request["step"] = "birth_place"
                 bot.send_message(message.chat.id, get_text(language, "birth_place_question"))
             else:
-                bot.send_message(
-                    message.chat.id,
-                    get_text(language, "birth_time_question"),
-                    reply_markup=birth_time_choice_menu(language)
-                )
+                bot.send_message(message.chat.id, get_text(language, "birth_time_question"), reply_markup=birth_time_choice_menu(language))
 
         elif step == "birth_time":
             try:
@@ -2705,22 +1367,10 @@ def menu(message):
                     birth_request["birth_latitude"] = location["latitude"]
                     birth_request["birth_longitude"] = location["longitude"]
                     birth_request["step"] = "confirmation"
-
                     birth_date_text = birth_request["birth_date"].strftime("%d/%m/%Y")
                     birth_time_text = birth_request["birth_time"].strftime("%H:%M") if birth_request["birth_time_known"] else "Inconnue"
-
-                    summary = get_text(
-                        language,
-                        "birth_info_summary",
-                        birth_date=birth_date_text,
-                        birth_time=birth_time_text,
-                        birth_place=birth_request["birth_place"]
-                    )
-                    bot.send_message(
-                        message.chat.id,
-                        summary,
-                        reply_markup=birth_info_confirmation_menu(language)
-                    )
+                    summary = get_text(language, "birth_info_summary", birth_date=birth_date_text, birth_time=birth_time_text, birth_place=birth_request["birth_place"])
+                    bot.send_message(message.chat.id, summary, reply_markup=birth_info_confirmation_menu(language))
                 elif location_result["status"] == "ambiguous":
                     bot.send_message(message.chat.id, "Plusieurs lieux trouvés. Précise la ville et le pays.")
                 elif location_result["status"] == "not_found":
@@ -2730,53 +1380,20 @@ def menu(message):
 
         elif step == "confirmation":
             if message.text == get_text(language, "birth_info_confirm_button"):
-                save_birth_info(
-                    user_id=user_id,
-                    birth_date=birth_request["birth_date"],
-                    birth_time=birth_request["birth_time"],
-                    birth_time_known=birth_request["birth_time_known"],
-                    birth_place=birth_request["birth_place"],
-                    birth_timezone=birth_request["birth_timezone"],
-                    birth_latitude=birth_request["birth_latitude"],
-                    birth_longitude=birth_request["birth_longitude"]
-                )
+                save_birth_info(user_id=user_id, birth_date=birth_request["birth_date"], birth_time=birth_request["birth_time"], birth_time_known=birth_request["birth_time_known"], birth_place=birth_request["birth_place"], birth_timezone=birth_request["birth_timezone"], birth_latitude=birth_request["birth_latitude"], birth_longitude=birth_request["birth_longitude"])
                 birth_info_requests.pop(user_id, None)
-                bot.send_message(
-                    message.chat.id,
-                    get_text(language, "birth_info_saved"),
-                    reply_markup=settings_menu(language)
-                )
+                bot.send_message(message.chat.id, get_text(language, "birth_info_saved"), reply_markup=settings_menu(language))
             elif message.text == get_text(language, "birth_info_edit_button"):
-                birth_info_requests[user_id] = {
-                    "step": "birth_date",
-                    "birth_date": None,
-                    "birth_time": None,
-                    "birth_time_known": None,
-                    "birth_place": None,
-                }
+                birth_info_requests[user_id] = {"step": "birth_date", "birth_date": None, "birth_time": None, "birth_time_known": None, "birth_place": None}
                 bot.send_message(message.chat.id, get_text(language, "birth_date_question"))
             else:
                 birth_date_text = birth_request["birth_date"].strftime("%d/%m/%Y")
                 birth_time_text = birth_request["birth_time"].strftime("%H:%M") if birth_request["birth_time_known"] else "Inconnue"
-                summary = get_text(
-                    language,
-                    "birth_info_summary",
-                    birth_date=birth_date_text,
-                    birth_time=birth_time_text,
-                    birth_place=birth_request["birth_place"]
-                )
-                bot.send_message(
-                    message.chat.id,
-                    summary,
-                    reply_markup=birth_info_confirmation_menu(language)
-                )
+                summary = get_text(language, "birth_info_summary", birth_date=birth_date_text, birth_time=birth_time_text, birth_place=birth_request["birth_place"])
+                bot.send_message(message.chat.id, summary, reply_markup=birth_info_confirmation_menu(language))
 
     elif message.text in back_buttons:
-        bot.send_message(
-            message.chat.id,
-            get_text(language, "what_today"),
-            reply_markup=main_menu(language)
-        )
+        bot.send_message(message.chat.id, get_text(language, "what_today"), reply_markup=main_menu(language))
         
     elif message.text in settings_sign_buttons:
         current_sign = get_user_sign(user_id)
@@ -2786,104 +1403,53 @@ def menu(message):
             if current_sign in fr_signs:
                 index = fr_signs.index(current_sign)
                 display_sign = SIGNS_ALL_LANG.get(language, SIGNS_ALL_LANG["fr"])[index]
-                
             message_text = f"{get_text(language, 'settings_sign_button')} : {display_sign}\n\n{get_text(language, 'choose_sign')}"
         else:
             message_text = get_text(language, "choose_sign")
-
-        bot.send_message(
-            message.chat.id,
-            message_text,
-            reply_markup=signs_menu(language)
-        )
+        bot.send_message(message.chat.id, message_text, reply_markup=signs_menu(language))
 
     elif message.text in language_buttons:
-        bot.send_message(
-            message.chat.id,
-            get_text(language, "language_title"),
-            reply_markup=language_menu()
-        )
+        bot.send_message(message.chat.id, get_text(language, "language_title"), reply_markup=language_menu())
 
     elif message.text in profile_buttons:
-        # --- LIGNE MAGIQUE POUR LE DEVELOPPEUR ---
         if message.from_user.id == DEVELOPER_ID:
-            send_personal_profile(
-                message.chat.id,
-                message.from_user.id
-            )
+            send_personal_profile(message.chat.id, message.from_user.id)
             return
 
         from profile_purchase_engine import has_purchased_profile
-
         if has_purchased_profile(get_db_connection, message.from_user.id):
             send_personal_profile(message.chat.id, message.from_user.id)
             return
 
-        offer_text = (
-            "✨ TON PROFIL ASTROVIBE PERSONNEL\n\n"
-            "Ton signe solaire n’est qu’une partie de ton histoire. 🌌\n\n"
-            "Découvre une lecture astrologique personnalisée construite à partir de tes informations de naissance et de ton thème natal.\n\n"
-            "🔓 Achat unique - 💎 Aucun abonnement Premium nécessaire\n\n"
-            "⭐ PRIX DE LANCEMENT : 390 STARS"
-        )
+        offer_text = "✨ TON PROFIL ASTROVIBE PERSONNEL\n\nTon signe solaire n’est qu’une partie de ton histoire. 🌌\n\nDécouvre une lecture astrologique personnalisée construite à partir de tes informations de naissance et de ton thème natal.\n\n🔓 Achat unique - 💎 Aucun abonnement Premium nécessaire\n\n⭐ PRIX DE LANCEMENT : 390 STARS"
         if language == "en":
-            offer_text = (
-                "✨ YOUR ASTROVIBE PERSONAL PROFILE\n\n"
-                "Your Sun sign is only one part of your story. 🌌\n\n"
-                "Discover a personalised astrological reading built from your birth information and natal chart.\n\n"
-                "🔓 One-time purchase - 💎 No Premium subscription required\n\n"
-                "⭐ LAUNCH PRICE: 390 STARS"
-            )
+            offer_text = "✨ YOUR ASTROVIBE PERSONAL PROFILE\n\nYour Sun sign is only one part of your story. 🌌\n\nDiscover a personalised astrological reading built from your birth information and natal chart.\n\n🔓 One-time purchase - 💎 No Premium subscription required\n\n⭐ LAUNCH PRICE: 390 STARS"
 
         offer_actions = types.InlineKeyboardMarkup()
         unlock_label = "✨ Débloquer mon Profil · 390 ⭐" if language == "fr" else "✨ Unlock My Profile · 390 ⭐"
-
-        offer_actions.add(
-            types.InlineKeyboardButton(unlock_label, callback_data="unlock_profile_390")
-        )
-
+        offer_actions.add(types.InlineKeyboardButton(unlock_label, callback_data="unlock_profile_390"))
         bot.send_message(message.chat.id, offer_text, reply_markup=offer_actions)
 
     else:
-        bot.send_message(
-            message.chat.id,
-            get_text(language, "unknown_request"),
-            reply_markup=main_menu(language)
-        )
+        bot.send_message(message.chat.id, get_text(language, "unknown_request"), reply_markup=main_menu(language))
 
 
 # ============================================
 # ASTROVIBE PROFILE UNLOCK CALLBACK
 # ============================================
 
-@bot.callback_query_handler(
-    func=lambda call: (
-        call.data == "unlock_profile_390"
-    )
-)
+@bot.callback_query_handler(func=lambda call: call.data == "unlock_profile_390")
 def handle_profile_unlock_preview(call):
     language = get_user_language(call.from_user.id)
-
     from profile_purchase_delivery import send_profile_invoice_if_not_owned
-
-    send_profile_invoice_if_not_owned(
-        bot=bot,
-        call=call,
-        language=language,
-        connection_factory=get_db_connection,
-    )
+    send_profile_invoice_if_not_owned(bot=bot, call=call, language=language, connection_factory=get_db_connection)
 
 
 # ============================================
 # ASTROVIBE MINIMAL STARS CONNECTION
 # ============================================
 
-@bot.pre_checkout_query_handler(
-    func=lambda query: (
-        isinstance(query.invoice_payload, str)
-        and query.invoice_payload.startswith("astrovibe_profile_v2:")
-    )
-)
+@bot.pre_checkout_query_handler(func=lambda query: isinstance(query.invoice_payload, str) and query.invoice_payload.startswith("astrovibe_profile_v2:"))
 def handle_profile_pre_checkout(query):
     from profile_stars_handlers import process_profile_pre_checkout
     process_profile_pre_checkout(bot, query)
@@ -2898,26 +1464,11 @@ def handle_profile_successful_payment(message):
         print("SALE ADMIN NOTIFICATION UNEXPECTED ERROR:", repr(e), flush=True)
 
     payment = message.successful_payment
-
     if isinstance(payment.invoice_payload, str) and payment.invoice_payload.startswith("astrovibe_premium:"):
         from premium_stars_handlers import process_successful_premium_payment
-
-        result = process_successful_premium_payment(
-            get_db_connection=get_db_connection,
-            payload=payment.invoice_payload,
-            currency=payment.currency,
-            total_amount=payment.total_amount,
-            telegram_payment_charge_id=payment.telegram_payment_charge_id,
-            telegram_user_id=message.from_user.id,
-            telegram_subscription_id=None,
-            subscription_expiration_date=getattr(payment, "subscription_expiration_date", None),
-            is_recurring=getattr(payment, "is_recurring", None),
-            is_first_recurring=getattr(payment, "is_first_recurring", None),
-        )
-
+        result = process_successful_premium_payment(get_db_connection=get_db_connection, payload=payment.invoice_payload, currency=payment.currency, total_amount=payment.total_amount, telegram_payment_charge_id=payment.telegram_payment_charge_id, telegram_user_id=message.from_user.id, telegram_subscription_id=None, subscription_expiration_date=getattr(payment, "subscription_expiration_date", None), is_recurring=getattr(payment, "is_recurring", None), is_first_recurring=getattr(payment, "is_first_recurring", None))
         language = get_user_language(message.from_user.id)
         text = "💎 AstroVibe Premium is active!" if language == "en" else "💎 AstroVibe Premium est actif !"
-
         if result["success"]:
             bot.send_message(message.chat.id, text, reply_markup=premium_menu(language))
         else:
@@ -2927,10 +1478,8 @@ def handle_profile_successful_payment(message):
 
     if not isinstance(payment.invoice_payload, str):
         return
-
     if not payment.invoice_payload.startswith("astrovibe_profile_v2:"):
         return
-
     from profile_stars_handlers import process_profile_successful_payment
     language = get_user_language(message.from_user.id)
     process_profile_successful_payment(bot, message, language)
@@ -2940,19 +1489,10 @@ def handle_profile_successful_payment(message):
 # TESTED STARS HANDLERS CONNECTION
 # ============================================
 
-@bot.pre_checkout_query_handler(
-    func=lambda query: (
-        isinstance(query.invoice_payload, str)
-        and query.invoice_payload.startswith("astrovibe_profile_v2:")
-    )
-)
+@bot.pre_checkout_query_handler(func=lambda query: isinstance(query.invoice_payload, str) and query.invoice_payload.startswith("astrovibe_profile_v2:"))
 def astro_profile_pre_checkout(query):
     from profile_purchase_delivery import process_profile_pre_checkout_with_ownership
-    process_profile_pre_checkout_with_ownership(
-        bot=bot,
-        query=query,
-        connection_factory=get_db_connection,
-    )
+    process_profile_pre_checkout_with_ownership(bot=bot, query=query, connection_factory=get_db_connection)
 
 
 @bot.message_handler(content_types=["successful_payment"])
@@ -2964,24 +1504,13 @@ def astro_profile_successful_payment(message):
         print("SALE ADMIN NOTIFICATION UNEXPECTED ERROR:", repr(e), flush=True)
 
     payment = message.successful_payment
-
     if not isinstance(payment.invoice_payload, str):
         return
-
     if not payment.invoice_payload.startswith("astrovibe_profile_v2:"):
         return
-
     language = get_user_language(message.from_user.id)
-
     from profile_purchase_delivery import process_successful_profile_purchase
-
-    result = process_successful_profile_purchase(
-        bot=bot,
-        message=message,
-        language=language,
-        connection_factory=get_db_connection,
-    )
-
+    result = process_successful_profile_purchase(bot=bot, message=message, language=language, connection_factory=get_db_connection)
     if result and result.get("valid") and (result.get("recorded") or result.get("already_owned") or result.get("duplicate_charge")):
         send_personal_profile(message.chat.id, message.from_user.id)
 
@@ -2990,30 +1519,14 @@ def astro_profile_successful_payment(message):
 # PREMIUM STARS PAYMENT CONNECTION
 # ============================================
 
-@bot.pre_checkout_query_handler(
-    func=lambda query: (
-        isinstance(query.invoice_payload, str)
-        and query.invoice_payload.startswith("astrovibe_premium:")
-    )
-)
+@bot.pre_checkout_query_handler(func=lambda query: isinstance(query.invoice_payload, str) and query.invoice_payload.startswith("astrovibe_premium:"))
 def astro_premium_pre_checkout(query):
     from premium_stars_handlers import process_premium_pre_checkout
-
-    result = process_premium_pre_checkout(
-        payload=query.invoice_payload,
-        currency=query.currency,
-        total_amount=query.total_amount,
-        telegram_user_id=query.from_user.id,
-    )
-
+    result = process_premium_pre_checkout(payload=query.invoice_payload, currency=query.currency, total_amount=query.total_amount, telegram_user_id=query.from_user.id)
     if result["success"]:
         bot.answer_pre_checkout_query(query.id, ok=True)
     else:
-        bot.answer_pre_checkout_query(
-            query.id,
-            ok=False,
-            error_message="Invalid Premium payment",
-        )
+        bot.answer_pre_checkout_query(query.id, ok=False, error_message="Invalid Premium payment")
 
 
 # ==================================================
@@ -3023,118 +1536,54 @@ def astro_premium_pre_checkout(query):
 @bot.message_handler(commands=["terms"])
 def handle_terms_command(message):
     from terms_engine import get_terms, split_terms
-
     user_id = message.from_user.id
     language = get_user_language(user_id)
     terms_text = get_terms(language)
-
     for part in split_terms(terms_text):
         bot.send_message(message.chat.id, part)
 
 
 # ASTROVIBE PAYSUPPORT CALLBACK
-@bot.callback_query_handler(
-    func=lambda call: (
-        isinstance(call.data, str)
-        and call.data.startswith("paysupport:")
-    )
-)
+@bot.callback_query_handler(func=lambda call: isinstance(call.data, str) and call.data.startswith("paysupport:"))
 def handle_paysupport_category(call):
     from paysupport_flow import get_prompt, parse_category
-
     category = parse_category(call.data)
-
     if not category:
         bot.answer_callback_query(call.id)
         return
-
     language = get_user_language(call.from_user.id)
     bot.answer_callback_query(call.id)
-
-    request = bot.send_message(
-        call.message.chat.id,
-        get_prompt(category, language),
-    )
-
-    bot.register_next_step_handler(
-        request,
-        create_paysupport_ticket,
-        category,
-        language,
-    )
+    request = bot.send_message(call.message.chat.id, get_prompt(category, language))
+    bot.register_next_step_handler(request, create_paysupport_ticket, category, language)
 
 
 def create_paysupport_ticket(message, category, language):
     from paysupport_engine import create_support_ticket, get_ticket_created_text
     from paysupport_flow import get_amount, get_product
-
     if not isinstance(message.text, str):
         return
-
     text = message.text.strip()
     if not text:
         return
-
     try:
-        ticket = create_support_ticket(
-            get_db_connection,
-            message.from_user.id,
-            text,
-            language=language,
-            category=category,
-            product=get_product(category),
-            payment_amount_stars=get_amount(category),
-        )
-
+        ticket = create_support_ticket(get_db_connection, message.from_user.id, text, language=language, category=category, product=get_product(category), payment_amount_stars=get_amount(category))
         from paysupport_ai import DECISION_RESOLVE, analyze_support_ticket, build_ai_user_message
         from paysupport_admin import send_ticket_to_admin
         from paysupport_engine import escalate_ticket, get_support_ticket, save_ai_analysis
-
         ai_result = analyze_support_ticket(ticket)
-
         if ai_result.decision == DECISION_RESOLVE:
-            ai_saved = save_ai_analysis(
-                get_db_connection,
-                ticket["ticket_code"],
-                ai_summary=ai_result.summary,
-                ai_resolution=ai_result.user_reply,
-                status="resolved",
-            )
-
+            ai_saved = save_ai_analysis(get_db_connection, ticket["ticket_code"], ai_summary=ai_result.summary, ai_resolution=ai_result.user_reply, status="resolved")
             if ai_saved:
-                bot.send_message(
-                    message.chat.id,
-                    build_ai_user_message(ticket, ai_result),
-                    reply_markup=main_menu(language),
-                )
+                bot.send_message(message.chat.id, build_ai_user_message(ticket, ai_result), reply_markup=main_menu(language))
                 return
-
         else:
-            save_ai_analysis(
-                get_db_connection,
-                ticket["ticket_code"],
-                ai_summary=ai_result.summary,
-                ai_resolution=ai_result.user_reply,
-                status="ai_processing",
-            )
-
-        escalated = escalate_ticket(
-            get_db_connection,
-            ticket["ticket_code"],
-            ai_summary=ai_result.summary,
-        )
-
+            save_ai_analysis(get_db_connection, ticket["ticket_code"], ai_summary=ai_result.summary, ai_resolution=ai_result.user_reply, status="ai_processing")
+        escalated = escalate_ticket(get_db_connection, ticket["ticket_code"], ai_summary=ai_result.summary)
         if escalated:
             escalated_ticket = get_support_ticket(get_db_connection, ticket["ticket_code"])
             if escalated_ticket:
                 admin_delivery = send_ticket_to_admin(bot, escalated_ticket)
-
-        bot.send_message(
-            message.chat.id,
-            get_ticket_created_text(ticket),
-            reply_markup=main_menu(language),
-        )
-
+        bot.send_message(message.chat.id, get_ticket_created_text(ticket), reply_markup=main_menu(language))
     except Exception as error:
         print("PAYSUPPORT ERROR:", repr(error), flush=True)
 
@@ -3183,13 +1632,10 @@ def health():
 def run_notifications_route():
     configured_secret = os.getenv("NOTIFICATION_SECRET")
     provided_secret = request.headers.get("X-Notification-Secret")
-
     if not configured_secret:
         return {"status": "error", "message": "Notification secret is not configured"}, 500
-
     if provided_secret != configured_secret:
         return {"status": "forbidden"}, 403
-
     result = run_due_notifications()
     return result, 200
 
@@ -3204,52 +1650,27 @@ def admin_broadcast_route():
             cursor.execute("SELECT telegram_id, language FROM users")
             users = cursor.fetchall()
 
-    success_count = 0
-    error_count = 0
-
+    success_count, error_count = 0, 0
     for user in users:
         user_id = user[0]
         lang = user[1] if user[1] else "fr"
-
         msg_text = MESSAGE_EN if lang == "en" else MESSAGE_FR
         btn_text = "🤝 Get my invite link" if lang == "en" else "🤝 Obtenir mon lien d'invitation"
-
         markup = types.InlineKeyboardMarkup()
-        markup.add(
-            types.InlineKeyboardButton(
-                text=btn_text,
-                url="https://t.me/AstrovibeAIbot"
-            )
-        )
-
+        markup.add(types.InlineKeyboardButton(text=btn_text, url="https://t.me/AstrovibeAIbot"))
         try:
-            bot.send_message(
-                user_id,
-                msg_text,
-                parse_mode="HTML",
-                reply_markup=markup
-            )
+            bot.send_message(user_id, msg_text, parse_mode="HTML", reply_markup=markup)
             success_count += 1
         except Exception as e:
             print(f"Erreur pour l'utilisateur {user_id}: {e}")
             error_count += 1
 
-    return {
-        "status": "ok",
-        "message": "Broadcast terminé",
-        "envoyés": success_count,
-        "erreurs": error_count
-    }, 200
+    return {"status": "ok", "message": "Broadcast terminé", "envoyés": success_count, "erreurs": error_count}, 200
 # ==================================================
 
 
 if __name__ == "__main__":
-    bot.set_webhook(
-        url=WEBHOOK_URL,
-        drop_pending_updates=True
-    )
-
+    bot.set_webhook(url=WEBHOOK_URL, drop_pending_updates=True)
     print(f"Webhook Telegram actif : {WEBHOOK_URL}")
-
     port = int(os.environ.get("PORT", 10000))
     app.run(host="0.0.0.0", port=port)
