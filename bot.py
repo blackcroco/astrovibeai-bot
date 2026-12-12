@@ -1386,7 +1386,6 @@ def choose_sign(message):
     selected_sign = message.text
     
     # On trouve le signe "français" de référence pour la base de données
-    # (pour que les calculs et les moteurs de génération fonctionnent toujours)
     db_sign = selected_sign
     for lang_code, signs_list in SIGNS_ALL_LANG.items():
         if selected_sign in signs_list:
@@ -1456,7 +1455,7 @@ def choose_sign(message):
         if language == "en":
             compatibility = generate_compatibility_en(first_sign, second_sign)
         else:
-            compatibility = generate_compatibility(first_sign, second_sign)
+            compatibility = generate_compatibility(first_sign, second_sign, language)
 
         if not compatibility:
             bot.send_message(
@@ -2195,7 +2194,6 @@ def menu(message):
             )
             return
             
-        # On affiche le signe de l'utilisateur dans sa langue
         display_first_sign = first_sign
         fr_signs = SIGNS_ALL_LANG["fr"]
         if first_sign in fr_signs:
@@ -2401,7 +2399,7 @@ def menu(message):
         message_text = (
             f"{get_text(language, 'compatibility_title')}\n\n"
             f"{get_text(language, 'sign_label', sign=display_first_sign)}\n\n"
-            f"{get_text(language, 'choose_partner_sign', sign='').split(':')[0]}:" # Petit hack pour récupérer la phrase
+            f"{get_text(language, 'choose_partner_sign', sign='').split(':')[0]}:" 
         )
 
         bot.send_message(
