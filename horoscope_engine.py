@@ -1,7 +1,9 @@
-import hashlib
+import os
 import random
+import requests
 from datetime import datetime, timezone
 
+# On garde les noms des signes pour l'affichage et les prompts
 SIGN_NAMES = {
     "fr": {"♈ Bélier": "Bélier", "♉ Taureau": "Taureau", "♊ Gémeaux": "Gémeaux", "♋ Cancer": "Cancer", "♌ Lion": "Lion", "♍ Vierge": "Vierge", "♎ Balance": "Balance", "♏ Scorpion": "Scorpion", "♐ Sagittaire": "Sagittaire", "♑ Capricorne": "Capricorne", "♒ Verseau": "Verseau", "♓ Poissons": "Poissons"},
     "en": {"♈ Bélier": "Aries", "♉ Taureau": "Taurus", "♊ Gémeaux": "Gemini", "♋ Cancer": "Cancer", "♌ Lion": "Leo", "♍ Vierge": "Virgo", "♎ Balance": "Libra", "♏ Scorpion": "Scorpio", "♐ Sagittaire": "Sagittarius", "♑ Capricorne": "Capricorn", "♒ Verseau": "Aquarius", "♓ Poissons": "Pisces"},
@@ -10,187 +12,81 @@ SIGN_NAMES = {
     "ru": {"♈ Bélier": "Овен", "♉ Taureau": "Телец", "♊ Gémeaux": "Близнецы", "♋ Cancer": "Рак", "♌ Lion": "Лев", "♍ Vierge": "Дева", "♎ Balance": "Весы", "♏ Scorpion": "Скорпион", "♐ Sagittaire": "Стрелец", "♑ Capricorne": "Козерог", "♒ Verseau": "Водолей", "♓ Poissons": "Рыбы"}
 }
 
-HOROSCOPE_TEXTS = {
-    "fr": {
-        "tone": {
-            "♈ Bélier": ["Ton élan naturel peut aujourd’hui ouvrir une porte inattendue.", "Ta détermination est précieuse, à condition de ne pas confondre vitesse et précipitation.", "Une énergie franche t’accompagne et favorise les initiatives réfléchies."],
-            "♉ Taureau": ["Ta stabilité intérieure t’aide à distinguer l’essentiel du superflu.", "Le temps joue en ta faveur si tu avances avec méthode et confiance.", "Une approche calme et concrète peut transformer une hésitation en certitude."],
-            "♊ Gémeaux": ["Ta curiosité révèle aujourd’hui des possibilités que d’autres ne remarquent pas.", "Les échanges seront particulièrement importants pour clarifier tes intentions.", "Ton agilité d’esprit est un avantage, à condition de garder un fil conducteur."],
-            "♋ Cancer": ["Ton intuition perçoit aujourd’hui ce qui n’est pas encore clairement exprimé.", "Une sensibilité bien canalisée peut devenir une véritable force de décision.", "Prendre soin de ton équilibre intérieur facilitera tes relations avec les autres."],
-            "♌ Lion": ["Ton assurance attire l’attention, mais ton écoute fera aujourd’hui la différence.", "Une occasion de montrer ta valeur pourrait apparaître de façon naturelle.", "Ton rayonnement est puissant lorsque tu l’utilises pour inspirer plutôt que convaincre."],
-            "♍ Vierge": ["Ton sens du détail permet de résoudre une situation restée floue.", "Une organisation simple t’aidera à retrouver de l’espace mental.", "Tu peux progresser efficacement sans chercher à tout contrôler."],
-            "♎ Balance": ["Une décision devient plus simple lorsque tu écoutes aussi tes propres besoins.", "Ton sens de l’équilibre facilite aujourd’hui une discussion importante.", "L’harmonie recherchée ne doit pas t’empêcher d’exprimer clairement ta position."],
-            "♏ Scorpion": ["Ton intuition profonde t’aide à comprendre les véritables enjeux d’une situation.", "Une transformation discrète est en cours et mérite ta confiance.", "Ta lucidité est précieuse, mais laisse aussi une place aux explications simples."],
-            "♐ Sagittaire": ["Ton besoin d’avancer retrouve aujourd’hui une direction plus claire.", "Une idée nouvelle peut élargir ta vision d’un projet ou d’une relation.", "Ton enthousiasme est communicatif lorsqu’il reste associé à un plan concret."],
-            "♑ Capricorne": ["Tes efforts réguliers commencent à produire des résultats plus visibles.", "Une décision responsable peut consolider un projet important.", "Ton sérieux inspire confiance, mais n’oublie pas de reconnaître tes progrès."],
-            "♒ Verseau": ["Une idée originale peut aujourd’hui trouver une application très concrète.", "Ta liberté de pensée t’aide à sortir d’un schéma devenu trop étroit.", "Un échange inattendu pourrait nourrir une réflexion prometteuse."],
-            "♓ Poissons": ["Ton imagination et ton intuition se complètent particulièrement bien aujourd’hui.", "Une impression subtile mérite d’être écoutée avant de prendre une décision.", "Ton empathie crée des liens, à condition de préserver aussi tes propres limites."]
-        },
-        "love": ["Une conversation sincère peut rapprocher deux personnes davantage qu’un grand geste. Si tu es en couple, privilégie les mots simples et directs. Si tu es célibataire, une rencontre intéressante pourrait commencer par un échange sans prétention.", "La journée favorise la compréhension mutuelle. Une attente non exprimée pourrait être clarifiée avec douceur. En amour, évite les suppositions et laisse à l’autre la possibilité d’expliquer son point de vue.", "Un besoin de proximité se fait sentir, mais il doit rester équilibré. Offre de l’attention sans oublier ton propre rythme. Une relation gagne aujourd’hui en qualité grâce à la patience et à l’écoute.", "Les émotions sont présentes, mais elles demandent à être accueillies sans réaction précipitée. Une parole rassurante peut apaiser une tension. Les célibataires pourraient remarquer une personne jusque-là restée en retrait.", "Une énergie chaleureuse accompagne les relations. C’est un bon moment pour créer un souvenir agréable, reprendre contact ou montrer ton intérêt avec naturel. La spontanéité sera plus efficace que les stratégies compliquées.", "Tu pourrais avoir besoin de davantage de clarté dans une relation. Pose les questions importantes avec bienveillance. Une réponse honnête, même imparfaite, contribuera à construire quelque chose de plus solide.", "L’affection passe aujourd’hui par les petites attentions. Un détail, un message ou une disponibilité réelle peut avoir plus de valeur qu’une grande déclaration. Reste attentif aux signes de réciprocité.", "Une ancienne hésitation peut perdre de son importance. L’ambiance encourage à regarder une relation avec un regard neuf. Ne cherche pas à forcer une conclusion, laisse la confiance se construire progressivement."],
-        "work": ["Une priorité mérite d’être isolée du reste. En avançant étape par étape, tu gagneras en efficacité et en visibilité. Côté finances, évite les décisions impulsives et vérifie les détails avant de t’engager.", "Une proposition ou une idée peut évoluer favorablement si elle est présentée avec précision. Concentre-toi sur les bénéfices concrets. Pour l’argent, la prudence reste préférable aux promesses de gains rapides.", "La coopération sera plus productive que le travail solitaire. Une personne peut apporter le complément qui manquait à ton raisonnement. Sur le plan financier, une petite optimisation peut avoir un effet durable.", "Une tâche repoussée demande enfin ton attention. Une fois commencée, elle devrait être moins difficile que prévu. Ne laisse pas une dépense secondaire détourner tes ressources d’un objectif plus important.", "Ton travail peut être remarqué, même si les résultats ne sont pas immédiatement annoncés. Continue avec régularité. Une décision financière mérite une nuit de réflexion plutôt qu’une réponse immédiate.", "La journée convient aux ajustements, aux corrections et aux négociations. Tu n’as pas besoin de tout recommencer : quelques changements ciblés suffiront. Garde une vision réaliste de ton budget.", "Une opportunité intéressante peut se cacher dans une demande ordinaire. Reste disponible tout en protégeant ton emploi du temps. Concernant les finances, privilégie ce qui apporte une valeur réelle et durable.", "Il est temps de distinguer l’urgent de l’important. Une meilleure organisation libérera de l’énergie pour les projets à fort potentiel. Évite de dépenser pour compenser une frustration passagère."],
-        "energy": ["Ton énergie est régulière, mais elle peut diminuer si tu disperses trop ton attention. Prévois une vraie pause et privilégie un rythme soutenable plutôt qu’un effort excessif.", "La vitalité est présente par vagues. Utilise les moments dynamiques pour avancer, puis accorde-toi un temps de récupération. Une activité douce peut t’aider à retrouver ton équilibre.", "Ton mental pourrait être plus sollicité que ton corps. Réduire les distractions améliorera ta concentration. Une respiration lente ou une courte marche peut clarifier tes idées.", "La journée invite à écouter les signaux subtils de fatigue. Il ne s’agit pas de ralentir complètement, mais de mieux répartir ton énergie. La qualité du repos aura son importance.", "Une énergie constructive t’accompagne. Elle sera particulièrement utile pour terminer une tâche courte ou remettre de l’ordre dans ton environnement. Attention cependant à ne pas dépasser tes limites.", "Ton équilibre dépendra de la qualité de tes transitions. Évite d’enchaîner toutes les activités sans pause. Quelques minutes de calme peuvent suffire à retrouver une meilleure présence.", "Ton enthousiasme peut te pousser à en faire beaucoup. Choisis une direction principale et conserve une réserve d’énergie pour la fin de journée. L’hydratation et le sommeil restent essentiels.", "Une ambiance plus calme favorise la récupération émotionnelle. Éloigne-toi momentanément des sollicitations inutiles. Ton efficacité reviendra naturellement lorsque ton esprit sera moins encombré."],
-        "advice": ["Choisis la clarté plutôt que la précipitation.", "Une petite action cohérente vaut mieux qu’une grande intention repoussée.", "Écoute ton intuition, puis vérifie-la avec des faits concrets.", "Protège ton énergie sans fermer la porte au dialogue.", "Ne cherche pas à tout résoudre aujourd’hui : avance sur ce qui dépend réellement de toi.", "Exprime ce que tu souhaites sans attendre que les autres le devinent.", "Prends le temps de reconnaître le chemin déjà parcouru.", "La souplesse peut aujourd’hui être plus efficace que le contrôle."],
-        "colors": ["Or", "Bleu nuit", "Violet profond", "Vert émeraude", "Blanc perlé", "Rouge grenat", "Bleu céleste", "Rose poudré", "Cuivre", "Indigo"],
-        "keywords": ["Clarté", "Équilibre", "Confiance", "Élan", "Renouveau", "Patience", "Intuition", "Harmonie", "Courage", "Ouverture"],
-        "titles": {"general": "✨ TENDANCE GÉNÉRALE", "love": "❤️ AMOUR", "work": "💼 TRAVAIL & FINANCES", "energy": "🌿 ÉNERGIE & BIEN-ÊTRE", "luck": "🍀 CHANCE", "color": "🎨 Couleur du jour", "number": "🔢 Nombre du jour", "keyword": "💫 Mot-clé", "advice": "🌙 CONSEIL ASTROVIBE", "footer": "Contenu de divertissement et de réflexion personnelle."}
-    },
-    "en": {
-        "tone": {
-            "♈ Bélier": ["Your natural drive can open an unexpected door today.", "Your determination is valuable, as long as you don't confuse speed with haste.", "A straightforward energy accompanies you and favors thoughtful initiatives."],
-            "♉ Taureau": ["Your inner stability helps you distinguish the essential from the superfluous.", "Time is on your side if you move forward with method and confidence.", "A calm and concrete approach can transform hesitation into certainty."],
-            "♊ Gémeaux": ["Your curiosity reveals possibilities today that others may not notice.", "Exchanges will be particularly important to clarify your intentions.", "Your mental agility is an advantage, provided you keep a common thread."],
-            "♋ Cancer": ["Your intuition perceives today what is not yet clearly expressed.", "Well-channeled sensitivity can become a real force for decision-making.", "Taking care of your inner balance will facilitate your relationships with others."],
-            "♌ Lion": ["Your confidence attracts attention, but your listening will make the difference today.", "An opportunity to show your worth could appear naturally.", "Your radiance is powerful when you use it to inspire rather than convince."],
-            "♍ Vierge": ["Your sense of detail allows you to resolve a situation that remained unclear.", "Simple organization will help you regain mental space.", "You can progress effectively without trying to control everything."],
-            "♎ Balance": ["A decision becomes simpler when you also listen to your own needs.", "Your sense of balance facilitates an important discussion today.", "The harmony you seek should not prevent you from clearly expressing your position."],
-            "♏ Scorpion": ["Your deep intuition helps you understand the real stakes of a situation.", "A discreet transformation is underway and deserves your trust.", "Your lucidity is valuable, but also leave room for simple explanations."],
-            "♐ Sagittaire": ["Your need to move forward finds a clearer direction today.", "A new idea can broaden your vision of a project or a relationship.", "Your enthusiasm is contagious when it remains associated with a concrete plan."],
-            "♑ Capricorne": ["Your regular efforts are starting to produce more visible results.", "A responsible decision can consolidate an important project.", "Your seriousness inspires confidence, but don't forget to acknowledge your progress."],
-            "♒ Verseau": ["An original idea can find a very concrete application today.", "Your freedom of thought helps you break out of a pattern that has become too narrow.", "An unexpected exchange could fuel a promising reflection."],
-            "♓ Poissons": ["Your imagination and intuition complement each other particularly well today.", "A subtle impression deserves to be listened to before making a decision.", "Your empathy creates bonds, provided you also preserve your own boundaries."]
-        },
-        "love": ["A sincere conversation can bring two people closer than a grand gesture. If you are in a relationship, favor simple and direct words. If you are single, an interesting encounter could start with an unpretentious exchange.", "The day favors mutual understanding. An unexpressed expectation could be clarified gently. In love, avoid assumptions and let the other person explain their point of view.", "A need for closeness is felt, but it must remain balanced. Offer attention without forgetting your own rhythm. A relationship gains in quality today thanks to patience and listening.", "Emotions are present, but they need to be welcomed without rushing into reaction. A reassuring word can ease tension. Singles might notice someone who has remained in the background until now.", "A warm energy accompanies relationships. It's a good time to create a pleasant memory, reconnect, or show your interest naturally. Spontaneity will be more effective than complicated strategies.", "You might need more clarity in a relationship. Ask important questions with kindness. An honest answer, even imperfect, will help build something more solid.", "Affection comes through small attentions today. A detail, a message, or real availability can be worth more than a grand declaration. Stay attentive to signs of reciprocity.", "An old hesitation may lose its importance. The atmosphere encourages looking at a relationship with fresh eyes. Don't try to force a conclusion; let trust build gradually."],
-        "work": ["A priority deserves to be isolated from the rest. By moving step by step, you will gain efficiency and visibility. Financially, avoid impulsive decisions and check the details before committing.", "A proposal or idea can evolve favorably if presented with precision. Focus on concrete benefits. When it comes to money, caution remains preferable to promises of quick gains.", "Cooperation will be more productive than solitary work. Someone can provide the complement that was missing from your reasoning. Financially, a small optimization can have a lasting effect.", "A postponed task finally demands your attention. Once started, it should be less difficult than expected. Don't let a secondary expense divert your resources from a more important goal.", "Your work may be noticed, even if the results are not immediately announced. Continue steadily. A financial decision deserves a night of reflection rather than an immediate answer.", "The day is suitable for adjustments, corrections, and negotiations. You don't need to start over: a few targeted changes will suffice. Keep a realistic view of your budget.", "An interesting opportunity can hide in an ordinary request. Stay available while protecting your schedule. Regarding finances, prioritize what brings real and lasting value.", "It's time to distinguish the urgent from the important. Better organization will free up energy for high-potential projects. Avoid spending to compensate for passing frustration."],
-        "energy": ["Your energy is steady, but it may decrease if you disperse your attention too much. Plan a real break and favor a sustainable pace rather than excessive effort.", "Vitality comes in waves. Use dynamic moments to move forward, then allow yourself time to recover. A gentle activity can help you regain your balance.", "Your mind may be more solicited than your body. Reducing distractions will improve your concentration. Slow breathing or a short walk can clarify your thoughts.", "The day invites you to listen to subtle signs of fatigue. It's not about slowing down completely, but about better distributing your energy. The quality of rest will matter.", "A constructive energy accompanies you. It will be particularly useful for finishing a short task or tidying up your environment. Be careful not to exceed your limits, however.", "Your balance will depend on the quality of your transitions. Avoid chaining all activities without a break. A few minutes of calm can be enough to regain a better presence.", "Your enthusiasm may push you to do a lot. Choose one main direction and keep a reserve of energy for the end of the day. Hydration and sleep remain essential.", "A calmer atmosphere favors emotional recovery. Step away momentarily from unnecessary demands. Your efficiency will return naturally when your mind is less cluttered."],
-        "advice": ["Choose clarity over haste.", "A small coherent action is better than a big postponed intention.", "Listen to your intuition, then verify it with concrete facts.", "Protect your energy without closing the door to dialogue.", "Don't try to solve everything today: move forward on what really depends on you.", "Express what you want without waiting for others to guess.", "Take time to acknowledge the path already traveled.", "Flexibility can be more effective than control today."],
-        "colors": ["Gold", "Night Blue", "Deep Purple", "Emerald Green", "Pearl White", "Garnet Red", "Sky Blue", "Powder Pink", "Copper", "Indigo"],
-        "keywords": ["Clarity", "Balance", "Confidence", "Drive", "Renewal", "Patience", "Intuition", "Harmony", "Courage", "Openness"],
-        "titles": {"general": "✨ GENERAL TENDENCY", "love": "❤️ LOVE", "work": "💼 WORK & FINANCE", "energy": "🌿 ENERGY & WELL-BEING", "luck": "🍀 LUCK", "color": "🎨 Color of the day", "number": "🔢 Number of the day", "keyword": "💫 Keyword", "advice": "🌙 ASTROVIBE ADVICE", "footer": "Entertainment content and personal reflection."}
-    },
-    "es": {
-        "tone": {
-            "♈ Bélier": ["Tu impulso natural puede abrir hoy una puerta inesperada.", "Tu determinación es valiosa, siempre que no confundas velocidad con prisa.", "Una energía franca te acompaña y favorece las iniciativas reflexivas."],
-            "♉ Taureau": ["Tu estabilidad interior te ayuda a distinguir lo esencial de lo superfluo.", "El tiempo juega a tu favor si avanzas con método y confianza.", "Un enfoque tranquilo y concreto puede transformar una duda en certeza."],
-            "♊ Gémeaux": ["Tu curiosidad revela hoy posibilidades que otros no notan.", "Los intercambios serán especialmente importantes para aclarar tus intenciones.", "Tu agilidad mental es una ventaja, siempre que mantengas un hilo conductor."],
-            "♋ Cancer": ["Tu intuición percibe hoy lo que aún no se expresa claramente.", "Una sensibilidad bien canalizada puede convertirse en una verdadera fuerza de decisión.", "Cuidar tu equilibrio interior facilitará tus relaciones con los demás."],
-            "♌ Lion": ["Tu seguridad atrae la atención, pero tu escucha marcará hoy la diferencia.", "Una oportunidad de demostrar tu valía podría surgir de forma natural.", "Tu brillo es poderoso cuando lo usas para inspirar en lugar de convencer."],
-            "♍ Vierge": ["Tu sentido del detalle permite resolver una situación que seguía confusa.", "Una organización sencilla te ayudará a recuperar espacio mental.", "Puedes progresar eficazmente sin intentar controlarlo todo."],
-            "♎ Balance": ["Una decisión se vuelve más sencilla cuando también escuchas tus propias necesidades.", "Tu sentido del equilibrio facilita hoy una conversación importante.", "La armonía que buscas no debe impedirte expresar claramente tu posición."],
-            "♏ Scorpion": ["Tu intuición profunda te ayuda a comprender los verdaderos desafíos de una situación.", "Una transformación discreta está en marcha y merece tu confianza.", "Tu lucidez es valiosa, pero deja también espacio para explicaciones sencillas."],
-            "♐ Sagittaire": ["Tu necesidad de avanzar encuentra hoy una dirección más clara.", "Una nueva idea puede ampliar tu visión de un proyecto o de una relación.", "Tu entusiasmo es contagioso cuando va unido a un plan concreto."],
-            "♑ Capricorne": ["Tus esfuerzos regulares empiezan a producir resultados más visibles.", "Una decisión responsable puede consolidar un proyecto importante.", "Tu seriedad inspira confianza, pero no olvides reconocer tus progresos."],
-            "♒ Verseau": ["Una idea original puede encontrar hoy una aplicación muy concreta.", "Tu libertad de pensamiento te ayuda a salir de un esquema demasiado estrecho.", "Un intercambio inesperado podría alimentar una reflexión prometedora."],
-            "♓ Poissons": ["Tu imaginación y tu intuición se complementan especialmente bien hoy.", "Una impresión sutil merece ser escuchada antes de tomar una decisión.", "Tu empatía crea vínculos, siempre que preserves también tus propios límites."]
-        },
-        "love": ["Una conversación sincera puede acercar a dos personas más que un gran gesto. Si estás en pareja, prioriza las palabras sencillas y directas. Si estás soltero, un encuentro interesante podría comenzar con un intercambio sin pretensiones.", "El día favorece el entendimiento mutuo. Una expectativa no expresada podría aclararse con suavidad. En el amor, evita las suposiciones y deja que la otra persona explique su punto de vista.", "Se siente una necesidad de cercanía, pero debe mantenerse equilibrada. Ofrece atención sin olvidar tu propio ritmo. Una relación gana hoy en calidad gracias a la paciencia y la escucha.", "Las emociones están presentes, pero piden ser acogidas sin reacciones precipitadas. Una palabra tranquilizadora puede calmar una tensión. Los solteros podrían notar a una persona que hasta ahora se mantenía al margen.", "Una energía cálida acompaña las relaciones. Es un buen momento para crear un recuerdo agradable, retomar el contacto o mostrar tu interés con naturalidad. La espontaneidad será más eficaz que las estrategias complicadas.", "Podrías necesitar más claridad en una relación. Plantea las preguntas importantes con amabilidad. Una respuesta honesta, incluso imperfecta, contribuirá a construir algo más sólido.", "El afecto pasa hoy por los pequeños detalles. Un detalle, un mensaje o una disponibilidad real pueden valer más que una gran declaración. Mantente atento a las señales de reciprocidad.", "Una antigua duda puede perder importancia. El ambiente invita a mirar una relación con nuevos ojos. No busques forzar una conclusión, deja que la confianza se construya poco a poco."],
-        "work": ["Una prioridad merece ser aislada del resto. Avanzando paso a paso, ganarás eficacia y visibilidad. En finanzas, evita las decisiones impulsivas y verifica los detalles antes de comprometerte.", "Una propuesta o idea puede evolucionar favorablemente si se presenta con precisión. Céntrate en los beneficios concretos. En cuanto al dinero, la prudencia sigue siendo preferible a las promesas de ganancias rápidas.", "La cooperación será más productiva que el trabajo en solitario. Una persona puede aportar el complemento que faltaba a tu razonamiento. En el plano financiero, una pequeña optimización puede tener un efecto duradero.", "Una tarea pospuesta reclama por fin tu atención. Una vez comenzada, debería ser menos difícil de lo previsto. No dejes que un gasto secundario desvíe tus recursos de un objetivo más importante.", "Tu trabajo puede ser reconocido, aunque los resultados no se anuncien de inmediato. Continúa con regularidad. Una decisión financiera merece una noche de reflexión en lugar de una respuesta inmediata.", "El día es adecuado para ajustes, correcciones y negociaciones. No necesitas empezar de cero: bastarán algunos cambios específicos. Mantén una visión realista de tu presupuesto.", "Una oportunidad interesante puede esconderse en una petición ordinaria. Mantente disponible protegiendo tu agenda. En cuanto a las finanzas, prioriza lo que aporta un valor real y duradero.", "Es hora de distinguir lo urgente de lo importante. Una mejor organización liberará energía para proyectos de gran potencial. Evita gastar para compensar una frustración pasajera."],
-        "energy": ["Tu energía es regular, pero puede disminuir si dispersas demasiado tu atención. Prevé una verdadera pausa y prioriza un ritmo sostenible en lugar de un esfuerzo excesivo.", "La vitalidad está presente por oleadas. Aprovecha los momentos dinámicos para avanzar, luego permítete un tiempo de recuperación. Una actividad suave puede ayudarte a recuperar tu equilibrio.", "Tu mente podría estar más solicitada que tu cuerpo. Reducir las distracciones mejorará tu concentración. Una respiración lenta o un paseo corto pueden aclarar tus ideas.", "El día invita a escuchar las señales sutiles de la fatiga. No se trata de frenar por completo, sino de repartir mejor tu energía. La calidad del descanso tendrá su importancia.", "Una energía constructiva te acompaña. Será especialmente útil para terminar una tarea corta o poner orden en tu entorno. Sin embargo, ten cuidado de no superar tus límites.", "Tu equilibrio dependerá de la calidad de tus transiciones. Evita encadenar todas las actividades sin pausa. Unos minutos de calma pueden bastar para recuperar una mejor presencia.", "Tu entusiasmo puede llevarte a hacer mucho. Elige una dirección principal y conserva una reserva de energía para el final del día. La hidratación y el sueño siguen siendo esenciales.", "Un ambiente más tranquilo favorece la recuperación emocional. Aléjate momentáneamente de las solicitudes inútiles. Tu eficacia volverá naturalmente cuando tu mente esté menos cargada."],
-        "advice": ["Elige la claridad antes que la precipitación.", "Una pequeña acción coherente vale más que una gran intención pospuesta.", "Escucha tu intuición y luego verifícala con hechos concretos.", "Protege tu energía sin cerrar la puerta al diálogo.", "No intentes resolverlo todo hoy: avanza en lo que realmente depende de ti.", "Expresa lo que deseas sin esperar a que los demás lo adivinen.", "Tómate el tiempo de reconocer el camino ya recorrido.", "La flexibilidad puede ser hoy más eficaz que el control."],
-        "colors": ["Oro", "Azul noche", "Violeta profundo", "Verde esmeralda", "Blanco perla", "Rojo granate", "Azul celeste", "Rosa empolvado", "Cobre", "Índigo"],
-        "keywords": ["Claridad", "Equilibrio", "Confianza", "Impulso", "Renovación", "Paciencia", "Intuición", "Armonía", "Coraje", "Apertura"],
-        "titles": {"general": "✨ TENDENCIA GENERAL", "love": "❤️ AMOR", "work": "💼 TRABAJO Y FINANZAS", "energy": "🌿 ENERGÍA Y BIENESTAR", "luck": "🍀 SUERTE", "color": "🎨 Color del día", "number": "🔢 Número del día", "keyword": "💫 Palabra clave", "advice": "🌙 CONSEJO ASTROVIBE", "footer": "Contenido de entretenimiento y reflexión personal."}
-    },
-    "ar": {
-        "tone": {
-            "♈ Bélier": ["دفعتك الطبيعية يمكن أن تفتح باباً غير متوقع اليوم.", "عزيمتك ثمينة، بشرط ألا تخلط بين السرعة والتسرع.", "طاقة صادقة ترافقك وتشجع المبادرات المدروسة."],
-            "♉ Taureau": ["استقرارك الداخلي يساعدك على تمييز الأساسي عن غير الضروري.", "الوقت في صالحك إذا تقدمت بمنهجية وثقة.", "النهج الهادئ والملموس يمكن أن يحول التردد إلى يقين."],
-            "♊ Gémeaux": ["فضولك يكشف اليوم إمكانيات لا يلاحظها الآخرون.", "التبادلات ستكون مهمة بشكل خاص لتوضيح نواياك.", "رشاقتك الذهنية ميزة، بشرط أن تحافظ على خيط مشترك."],
-            "♋ Cancer": ["حدسك يدرك اليوم ما لم يتم التعبير عنه بوضوح بعد.", "الحساسية الموجهة جيداً يمكن أن تصبح قوة حقيقية لاتخاذ القرار.", "العناية بتوازنك الداخلي ستسهل علاقاتك مع الآخرين."],
-            "♌ Lion": ["ثقتك تجذب الانتباه، لكن استماعك سيحدث الفرق اليوم.", "قد تظهر فرصة لإظهار قيمتك بشكل طبيعي.", "تألقك قوي عندما تستخدمه للإلهام بدلاً من الإقناع."],
-            "♍ Vierge": ["حسك بالتفاصيل يسمح لك بحل موقف ظل غامضاً.", "التنظيم البسيط سيساعدك على استعادة المساحة الذهنية.", "يمكنك التقدم بفعالية دون محاولة السيطرة على كل شيء."],
-            "♎ Balance": ["يصبح القرار أبسط عندما تستمع أيضاً لاحتياجاتك الخاصة.", "حسك بالتوازن يسهل اليوم محادثة مهمة.", "الانسجام الذي تسعى إليه لا ينبغي أن يمنعك من التعبير عن موقفك بوضوح."],
-            "♏ Scorpion": ["حدسك العميق يساعدك على فهم المخاطر الحقيقية لموقف ما.", "تحول خفي جارٍ ويستحق ثقتك.", "صفاء ذهنك ثمين، لكن اترك أيضاً مساحة للتفسيرات البسيطة."],
-            "♐ Sagittaire": ["حاجتك للتقدم تجد اليوم اتجاهاً أكثر وضوحاً.", "فكرة جديدة يمكن أن توسع رؤيتك لمشروع أو علاقة.", "حماسك معدٍ عندما يظل مرتبطاً بخطة ملموسة."],
-            "♑ Capricorne": ["جهودك المنتظمة بدأت تنتج نتائج أكثر وضوحاً.", "قرار مسؤول يمكن أن يعزز مشروعاً مهماً.", "جديتك تلهم الثقة، لكن لا تنس الاعتراف بتقدمك."],
-            "♒ Verseau": ["فكرة أصلية يمكن أن تجد اليوم تطبيقاً ملموساً جداً.", "حرية تفكيرك تساعدك على الخروج من نمط أصبح ضيقاً جداً.", "تبادل غير متوقع يمكن أن يغذي تفكيراً واعداً."],
-            "♓ Poissons": ["خيالك وحدسك يكملان بعضهما البعض بشكل جيد اليوم.", "انطباع خفي يستحق الاستماع إليه قبل اتخاذ قرار.", "تعاطفك يخلق روابط، بشرط أن تحافظ أيضاً على حدودك الخاصة."]
-        },
-        "love": ["محادثة صادقة يمكن أن تقرب شخصين أكثر من لفتة كبيرة. إذا كنت في علاقة، فضل الكلمات البسيطة والمباشرة. إذا كنت أعزب، قد يبدأ لقاء مثير للاهتمام بتبادل غير متكلف.", "اليوم يفضل التفاهم المتبادل. توقع غير معلن يمكن توضيحه بلطف. في الحب، تجنب الافتراضات واسمح للآخر بشرح وجهة نظره.", "هناك حاجة للقرب، لكن يجب أن تظل متوازنة. قدم الاهتمام دون أن تنسى إيقاعك الخاص. العلاقة تكتسب اليوم جودة بفضل الصبر والاستماع.", "المشاعر حاضرة، لكنها تحتاج إلى استقبال دون رد فعل متسرع. كلمة مطمئنة يمكن أن تخفف التوتر. العزاب قد يلاحظون شخصاً ظل في الخلفية حتى الآن.", "طاقة دافئة ترافق العلاقات. إنه وقت جيد لخلق ذكرى ممتعة، أو استئناف الاتصال، أو إظهار اهتمامك بشكل طبيعي. العفوية ستكون أكثر فعالية من الاستراتيجيات المعقدة.", "قد تحتاج إلى مزيد من الوضوح في علاقة ما. اطرح الأسئلة المهمة بلطف. الإجابة الصادقة، حتى لو كانت غير كاملة، ستساعد في بناء شيء أكثر صلابة.", "المودة تأتي من خلال الاهتمامات الصغيرة اليوم. تفصيل أو رسالة أو توفر حقيقي يمكن أن يكون أكثر قيمة من إعلان كبير. ابق منتبهاً لعلامات التبادل.", "تردد قديم قد يفقد أهميته. الجو يشجع على النظر إلى علاقة بعيون جديدة. لا تحاول فرض استنتاج، دع الثقة تبنى تدريجياً."],
-        "work": ["الأولوية تستحق العزل عن الباقي. من خلال التقدم خطوة بخطوة، ستكتسب الكفاءة والوضوح. مالياً، تجنب القرارات المتهورة وتحقق من التفاصيل قبل الالتزام.", "اقتراح أو فكرة يمكن أن تتطور بشكل إيجابي إذا قدمت بدقة. ركز على الفوائد الملموسة. فيما يتعلق بالمال، يظل الحذر مفضلاً على وعود المكاسب السريعة.", "التعاون سيكون أكثر إنتاجية من العمل الفردي. يمكن لشخص ما أن يقدم التكملة التي كانت مفقودة في تفكيرك. مالياً، تحسين صغير يمكن أن يكون له تأثير دائم.", "مهمة مؤجلة تطالب أخيراً باهتمامك. بمجرد البدء، يجب أن تكون أقل صعوبة مما كان متوقعاً. لا تدع نفقة ثانوية تحول مواردك عن هدف أكثر أهمية.", "قد يتم ملاحظة عملك، حتى لو لم يتم الإعلان عن النتائج على الفور. استمر بانتظام. القرار المالي يستحق ليلة من التفكير بدلاً من إجابة فورية.", "اليوم مناسب للتعديلات والتصحيحات والمفاوضات. لا تحتاج إلى البدء من جديد: بعض التغييرات المستهدفة ستكون كافية. حافظ على رؤية واقعية لميزانيتك.", "فرصة مثيرة للاهتمام يمكن أن تختبئ في طلب عادي. ابق متاحاً مع حماية جدولك الزمني. فيما يتعلق بالمال، أعط الأولوية لما يجلب قيمة حقيقية ودائمة.", "حان الوقت للتمييز بين العاجل والمهم. التنظيم الأفضل سيحرر الطاقة للمشاريع ذات الإمكانات العالية. تجنب الإنفاق لتعويض الإحباط العابر."],
-        "energy": ["طاقتك منتظمة، لكنها قد تنخفض إذا شتت انتباهك كثيراً. خطط لفترة راحة حقيقية وفضل وتيرة مستدامة بدلاً من الجهد المفرط.", "الحيوية حاضرة على شكل موجات. استخدم اللحظات الديناميكية للتقدم، ثم اسمح لنفسك بوقت للتعافي. النشاط اللطيف يمكن أن يساعدك على استعادة توازنك.", "قد يكون عقلك أكثر انشغالاً من جسدك. تقليل المشتتات سيحسن تركيزك. التنفس البطيء أو المشي القصير يمكن أن يوضح أفكارك.", "اليوم يدعوك للاستماع إلى علامات التعب الخفية. لا يتعلق الأمر بالتباطؤ التام، بل بتوزيع طاقتك بشكل أفضل. جودة الراحة ستكون مهمة.", "طاقة بناءة ترافقك. ستكون مفيدة بشكل خاص لإنهاء مهمة قصيرة أو ترتيب بيئتك. ومع ذلك، احذر من تجاوز حدودك.", "توازنك سيعتمد على جودة انتقالاتك. تجنب تسلسل جميع الأنشطة دون توقف. بضع دقائق من الهدوء يمكن أن تكون كافية لاستعادة حضور أفضل.", "حماسك قد يدفعك لفعل الكثير. اختر اتجاهاً رئيسياً واحداً واحتفظ باحتياطي من الطاقة لنهاية اليوم. الترطيب والنوم يظلان ضروريين.", "الجو الأكثر هدوءاً يفضل التعافي العاطفي. ابتعد لحظياً عن الطلبات غير الضرورية. ستعود كفاءتك بشكل طبيعي عندما يكون عقلك أقل ازدحاماً."],
-        "advice": ["اختر الوضوح على التسرع.", "إجراء صغير متماسك أفضل من نية كبيرة مؤجلة.", "استمع إلى حدسك، ثم تحقق منه بحقائق ملموسة.", "احم طاقتك دون إغلاق الباب للحوار.", "لا تحاول حل كل شيء اليوم: تقدم فيما يعتمد عليك حقاً.", "عبر عما تريد دون انتظار أن يخمن الآخرون.", "خذ وقتاً للاعتراف بالمسار الذي قطعته بالفعل.", "المرونة يمكن أن تكون أكثر فعالية من السيطرة اليوم."],
-        "colors": ["ذهبي", "أزرق ليلي", "بنفسجي عميق", "أخضر زمردي", "أبيض لؤلؤي", "أحمر عقيقي", "أزرق سماوي", "وردي بودرة", "نحاسي", "نيلي"],
-        "keywords": ["الوضوح", "التوازن", "الثقة", "الدفع", "التجديد", "الصبر", "الحدس", "الانسجام", "الشجاعة", "الانفتاح"],
-        "titles": {"general": "✨ الاتجاه العام", "love": "❤️ الحب", "work": "💼 العمل والمال", "energy": "🌿 الطاقة والرفاهية", "luck": "🍀 الحظ", "color": "🎨 لون اليوم", "number": "🔢 رقم اليوم", "keyword": "💫 الكلمة المفتاحية", "advice": "🌙 نصيحة AstroVibe", "footer": "محتوى ترفيهي وتأمل شخصي."}
-    },
-    "ru": {
-        "tone": {
-            "♈ Bélier": ["Ваш природный импульс может сегодня открыть неожиданную дверь.", "Ваша решимость ценна, если вы не путаете скорость с поспешностью.", "Искренняя энергия сопровождает вас и благоприятствует продуманным инициативам."],
-            "♉ Taureau": ["Ваша внутренняя стабильность помогает отличать существенное от лишнего.", "Время на вашей стороне, если вы продвигаетесь методично и уверенно.", "Спокойный и конкретный подход может превратить колебания в уверенность."],
-            "♊ Gémeaux": ["Ваше любопытство сегодня открывает возможности, которых не замечают другие.", "Обмен мнениями будет особенно важен для прояснения ваших намерений.", "Ваша умственная гибкость — преимущество, если вы сохраняете общую нить."],
-            "♋ Cancer": ["Ваша интуиция сегодня воспринимает то, что еще не выражено ясно.", "Хорошо направленная чувствительность может стать реальной силой для принятия решений.", "Забота о внутреннем равновесии облегчит ваши отношения с другими."],
-            "♌ Lion": ["Ваша уверенность привлекает внимание, но сегодня именно ваше умение слушать сыграет решающую роль.", "Возможность показать свою ценность может появиться естественным образом.", "Ваше сияние мощно, когда вы используете его, чтобы вдохновлять, а не убеждать."],
-            "♍ Vierge": ["Ваше внимание к деталям позволяет разрешить ситуацию, которая оставалась неясной.", "Простая организация поможет вам вернуть мысленное пространство.", "Вы можете эффективно прогрессировать, не пытаясь все контролировать."],
-            "♎ Balance": ["Решение становится проще, когда вы также слушаете свои собственные потребности.", "Ваше чувство равновесия облегчает сегодня важный разговор.", "Гармония, к которой вы стремитесь, не должна мешать вам четко выражать свою позицию."],
-            "♏ Scorpion": ["Ваша глубокая интуиция помогает понять реальные ставки ситуации.", "Незаметная трансформация уже идет и заслуживает вашего доверия.", "Ваша ясность ценна, но также оставьте место для простых объяснений."],
-            "♐ Sagittaire": ["Ваша потребность двигаться вперед сегодня находит более четкое направление.", "Новая идея может расширить ваше видение проекта или отношений.", "Ваш энтузиазм заразителен, когда он связан с конкретным планом."],
-            "♑ Capricorne": ["Ваши регулярные усилия начинают давать более видимые результаты.", "Ответственное решение может укрепить важный проект.", "Ваша серьезность внушает доверие, но не забывайте признавать свои достижения."],
-            "♒ Verseau": ["Оригинальная идея может сегодня найти очень конкретное применение.", "Свобода мысли помогает вам выйти из слишком узкой схемы.", "Неожиданный обмен мнениями может подпитать многообещающее размышление."],
-            "♓ Poissons": ["Ваше воображение и интуиция сегодня особенно хорошо дополняют друг друга.", "Тонкое впечатление заслуживает того, чтобы к нему прислушались перед принятием решения.", "Ваша эмпатия создает связи, если вы также сохраняете свои собственные границы."]
-        },
-        "love": ["Искренний разговор может сблизить двух людей больше, чем большой жест. Если вы в отношениях, отдавайте предпочтение простым и прямым словам. Если вы одиноки, интересная встреча может начаться с непринужденного обмена мнениями.", "День благоприятствует взаимопониманию. Невысказанное ожидание можно мягко прояснить. В любви избегайте предположений и позвольте другому объяснить свою точку зрения.", "Чувствуется потребность в близости, но она должна оставаться сбалансированной. Уделяйте внимание, не забывая о своем собственном ритме. Отношения сегодня выигрывают в качестве благодаря терпению и умению слушать.", "Эмоции присутствуют, но их нужно принимать без поспешных реакций. Успокаивающее слово может снять напряжение. Одинокие люди могут заметить человека, который до сих пор оставался в тени.", "Теплая энергия сопровождает отношения. Это хорошее время, чтобы создать приятное воспоминание, восстановить контакт или естественно показать свою заинтересованность. Спонтанность будет эффективнее сложных стратегий.", "Возможно, вам нужно больше ясности в отношениях. Задавайте важные вопросы с добротой. Честный ответ, даже несовершенный, поможет построить что-то более прочное.", "Привязанность сегодня проявляется через маленькие знаки внимания. Деталь, сообщение или реальная доступность могут стоить больше, чем громкое признание. Будьте внимательны к признакам взаимности.", "Старое колебание может потерять свое значение. Атмосфера побуждает смотреть на отношения свежим взглядом. Не пытайтесь форсировать вывод, позвольте доверию строиться постепенно."],
-        "work": ["Приоритет заслуживает того, чтобы его отделили от остального. Продвигаясь шаг за шагом, вы добьетесь эффективности и видимости. В финансах избегайте импульсивных решений и проверяйте детали, прежде чем брать на себя обязательства.", "Предложение или идея могут развиваться благоприятно, если их представить точно. Сосредоточьтесь на конкретных выгодах. Что касается денег, осторожность по-прежнему предпочтительнее обещаний быстрой прибыли.", "Сотрудничество будет продуктивнее, чем работа в одиночку. Кто-то может восполнить то, чего не хватало в ваших рассуждениях. В финансовом плане небольшая оптимизация может иметь длительный эффект.", "Отложенная задача наконец требует вашего внимания. Как только вы начнете, она должна оказаться менее сложной, чем ожидалось. Не позволяйте второстепенным расходам отвлекать ваши ресурсы от более важной цели.", "Ваша работа может быть замечена, даже если результаты не объявляются сразу. Продолжайте регулярно. Финансовое решение заслуживает ночи размышлений, а не немедленного ответа.", "День подходит для корректировок, исправлений и переговоров. Вам не нужно начинать все заново: достаточно нескольких целенаправленных изменений. Сохраняйте реалистичный взгляд на свой бюджет.", "Интересная возможность может скрываться в обычном запросе. Оставайтесь доступными, защищая свое расписание. Что касается финансов, отдавайте приоритет тому, что приносит реальную и долгосрочную ценность.", "Пришло время отличать срочное от важного. Лучшая организация высвободит энергию для перспективных проектов. Избегайте трат, чтобы компенсировать мимолетное разочарование."],
-        "energy": ["Ваша энергия стабильна, но может снизиться, если вы слишком рассеиваете внимание. Запланируйте настоящий перерыв и отдавайте предпочтение устойчивому темпу, а не чрезмерным усилиям.", "Жизненная сила присутствует волнами. Используйте динамичные моменты, чтобы двигаться вперед, затем позвольте себе время для восстановления. Мягкая активность может помочь вам восстановить равновесие.", "Ваш ум может быть более загружен, чем тело. Сокращение отвлекающих факторов улучшит концентрацию. Медленное дыхание или короткая прогулка могут прояснить мысли.", "День приглашает прислушаться к тонким признакам усталости. Речь не о том, чтобы полностью замедлиться, а о том, чтобы лучше распределять энергию. Качество отдыха будет иметь значение.", "Конструктивная энергия сопровождает вас. Она будет особенно полезна для завершения короткой задачи или наведения порядка в вашем окружении. Однако будьте осторожны, чтобы не превысить свои пределы.", "Ваше равновесие будет зависеть от качества переходов. Избегайте непрерывной череды всех действий без перерыва. Нескольких минут тишины может быть достаточно, чтобы вернуть лучшее присутствие.", "Ваш энтузиазм может подтолкнуть вас сделать многое. Выберите одно основное направление и сохраните запас энергии на конец дня. Гидратация и сон остаются важными.", "Более спокойная атмосфера способствует эмоциональному восстановлению. Ненадолго отойдите от ненужных просьб. Ваша эффективность вернется естественным образом, когда ваш ум будет менее загружен."],
-        "advice": ["Выбирайте ясность, а не поспешность.", "Небольшое согласованное действие лучше, чем большое отложенное намерение.", "Прислушайтесь к своей интуиции, затем проверьте ее конкретными фактами.", "Защищайте свою энергию, не закрывая дверь для диалога.", "Не пытайтесь решить все сегодня: продвигайтесь в том, что действительно зависит от вас.", "Выражайте то, что хотите, не ожидая, что другие догадаются.", "Найдите время признать пройденный путь.", "Гибкость сегодня может быть эффективнее контроля."],
-        "colors": ["Золотой", "Ночной синий", "Глубокий фиолетовый", "Изумрудный", "Жемчужно-белый", "Гранатовый", "Небесно-голубой", "Пудрово-розовый", "Медный", "Индиго"],
-        "keywords": ["Ясность", "Равновесие", "Уверенность", "Импульс", "Обновление", "Терпение", "Интуиция", "Гармония", "Смелость", "Открытость"],
-        "titles": {"general": "✨ ОБЩАЯ ТЕНДЕНЦИЯ", "love": "❤️ ЛЮБОВЬ", "work": "💼 РАБОТА И ФИНАНСЫ", "energy": "🌿 ЭНЕРГИЯ И БЛАГОПОЛУЧИЕ", "luck": "🍀 УДАЧА", "color": "🎨 Цвет дня", "number": "🔢 Число дня", "keyword": "💫 Ключевое слово", "advice": "🌙 СОВЕТ ASTROVIBE", "footer": "Развлекательный контент и пища для размышлений."}
-    }
-}
-
-def build_seed(sign, date_string):
-    raw_value = f"astrovibe|{sign}|{date_string}"
-    digest = hashlib.sha256(raw_value.encode("utf-8")).hexdigest()
-    return int(digest[:16], 16)
-
 def generate_daily_horoscope(sign, language="fr"):
     today = datetime.now(timezone.utc).date()
-    date_string = today.isoformat()
-
-    if language not in HOROSCOPE_TEXTS:
+    date_display = today.strftime("%d/%m/%Y")
+    
+    if language not in SIGN_NAMES:
         language = "fr"
-
-    lang_data = HOROSCOPE_TEXTS[language]
+        
     sign_name = SIGN_NAMES.get(language, SIGN_NAMES["fr"]).get(sign)
     
-    if not sign_name or sign not in lang_data["tone"]:
+    if not sign_name:
         return None
 
-    randomizer = random.Random(build_seed(sign, date_string))
+    api_key = os.getenv("GROQ_API_KEY")
+    if not api_key:
+        return "❌ Erreur : Clé API Groq manquante pour générer l'horoscope."
 
-    introduction = randomizer.choice(lang_data["tone"][sign])
-    love = randomizer.choice(lang_data["love"])
-    work = randomizer.choice(lang_data["work"])
-    energy = randomizer.choice(lang_data["energy"])
-    advice = randomizer.choice(lang_data["advice"])
-    color = randomizer.choice(lang_data["colors"])
-    keyword = randomizer.choice(lang_data["keywords"])
+    lang_names = {"fr": "French", "en": "English", "es": "Spanish", "ar": "Arabic", "ru": "Russian"}
+    target_lang_name = lang_names.get(language, "French")
+
+    # Le prompt qui demande une génération complète, unique et structurée
+    prompt = f"""
+    Tu es un astrologue expert. Rédige un horoscope quotidien complet, varié et inspirant pour le signe {sign_name}.
+    La date d'aujourd'hui est le {date_display}.
     
-    lucky_number = randomizer.randint(1, 22)
-    love_score = randomizer.randint(6, 9)
-    work_score = randomizer.randint(6, 9)
-    energy_score = randomizer.randint(5, 9)
-    luck_score = randomizer.randint(5, 9)
+    Rédige le texte entièrement en {target_lang_name}.
+    La structure doit être EXACTEMENT la suivante (garde les emojis et les titres) :
+    
+    🌌 ASTROVIBE • {date_display}
+    {sign_name.upper()}
+    
+    ✨ TENDANCE GÉNÉRALE
+    [Écris 2 à 3 phrases d'introduction sur l'énergie du jour. Sois unique et évite les répétitions.]
+    
+    ❤️ AMOUR • [Note sur 10]/10
+    [Écris 2 à 3 phrases de conseil amoureux.]
+    
+    💼 TRAVAIL & FINANCES • [Note sur 10]/10
+    [Écris 2 à 3 phrases de conseil professionnel et financier.]
+    
+    🌿 ÉNERGIE & BIEN-ÊTRE • [Note sur 10]/10
+    [Écris 2 à 3 phrases sur la vitalité et le repos.]
+    
+    🍀 CHANCE • [Note sur 10]/10
+    🎨 Couleur du jour : [Choisis une couleur]
+    🔢 Nombre du jour : [Choisis un nombre entre 1 et 22]
+    💫 Mot-clé : [Choisis un mot-clé]
+    
+    🌙 CONSEIL ASTROVIBE
+    [Une phrase de conseil inspirante pour conclure.]
+    
+    ──────────────
+    Contenu de divertissement et de réflexion personnelle.
+    
+    Ne renvoie QUE le texte de l'horoscope, sans aucune introduction ni commentaire de ta part.
+    """
 
-    date_display = today.strftime("%d/%m/%Y")
-    titles = lang_data["titles"]
-
-    horoscope = (
-        f"🌌 ASTROVIBE • {date_display}\n"
-        f"{sign_name.upper()}\n\n"
-
-        f"{titles['general']}\n"
-        f"{introduction}\n\n"
-
-        f"{titles['love']} • {love_score}/10\n"
-        f"{love}\n\n"
-
-        f"{titles['work']} • {work_score}/10\n"
-        f"{work}\n\n"
-
-        f"{titles['energy']} • {energy_score}/10\n"
-        f"{energy}\n\n"
-
-        f"{titles['luck']} • {luck_score}/10\n"
-        f"{titles['color']} : {color}\n"
-        f"{titles['number']} : {lucky_number}\n"
-        f"{titles['keyword']} : {keyword}\n\n"
-
-        f"{titles['advice']}\n"
-        f"{advice}\n\n"
-
-        f"──────────────\n"
-        f"{titles['footer']}"
-    )
-
-    return horoscope
+    try:
+        response = requests.post(
+            "https://api.groq.com/openai/v1/chat/completions",
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            json={
+                "model": "openai/gpt-oss-20b",
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0.8 # Un peu de créativité pour varier les textes
+            },
+            timeout=20
+        )
+        
+        result = response.json()
+        if "choices" in result:
+            return result["choices"][0]["message"]["content"].strip()
+        else:
+            print(f"Erreur Groq Horoscope: {result}")
+            return None
+            
+    except Exception as e:
+        print(f"Exception Horoscope IA: {e}")
+        return None
