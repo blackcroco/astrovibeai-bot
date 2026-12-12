@@ -1,6 +1,5 @@
 TRANSLATIONS = {
     "fr": {
-        # Menu principal
         "horoscope_button": "🔮 Horoscope du jour",
         "compatibility_button": "❤️ Compatibilité amoureuse",
         "bonus_button": "⭐ Bonus quotidien",
@@ -11,79 +10,31 @@ TRANSLATIONS = {
         "settings_button": "⚙️ Paramètres",
         "settings_title": "⚙️ Paramètres AstroVibe",
         "back_button": "↩️ Retour",
-
-        # Langue
         "language_title": "🌍 Choisis ta langue :",
         "language_saved": "✅ Langue enregistrée : Français",
-        "french_button": "🇫🇷 Français",
-        "english_button": "🇬🇧 English",
-
-        # Accueil
         "welcome": "✨ Bienvenue dans AstroVibe ✨",
         "your_sign": "Ton signe : {sign}",
         "what_today": "Que souhaites-tu découvrir aujourd'hui ?",
-
-        # Choix du signe
-        "choose_sign": (
-            "✨ Bienvenue dans AstroVibe ✨\n\n"
-            "Pour commencer, quel est ton signe astrologique ?"
-        ),
-        "sign_saved": (
-            "✅ Ton signe est enregistré : {sign}\n\n"
-            "Bienvenue dans ton univers AstroVibe ✨"
-        ),
-        "need_sign": (
-            "✨ Je dois d'abord connaître ton signe astrologique."
-        ),
-
-        # Compatibilité
+        "choose_sign": "✨ Bienvenue dans AstroVibe ✨\n\nPour commencer, quel est ton signe astrologique ?",
+        "sign_saved": "✅ Ton signe est enregistré : {sign}\n\nBienvenue dans ton univers AstroVibe ✨",
+        "need_sign": "✨ Je dois d'abord connaître ton signe astrologique.",
         "compatibility_title": "❤️ Compatibilité amoureuse",
-        "choose_partner_sign": (
-            "❤️ Compatibilité amoureuse\n\n"
-            "Ton signe : {sign}\n\n"
-            "Choisis maintenant le signe de l'autre personne :"
-        ),
-        "compatibility_error": (
-            "Une erreur est survenue pendant la préparation "
-            "de ta compatibilité."
-        ),
-
-        # Horoscope
-        "horoscope_error": (
-            "Une erreur est survenue pendant la préparation "
-            "de ton horoscope."
-        ),
-
-        # Bonus
+        "choose_partner_sign": "❤️ Compatibilité amoureuse\n\nTon signe : {sign}\n\nChoisis maintenant le signe de l'autre personne :",
+        "compatibility_error": "Une erreur est survenue pendant la préparation de ta compatibilité.",
+        "horoscope_error": "Une erreur est survenue pendant la préparation de ton horoscope.",
         "bonus_claimed_title": "🎁 Bonus quotidien récupéré !",
         "base_bonus": "⭐ Bonus de base : +{points} points",
         "streak_bonus": "🔥 Bonus de série : +{points} points",
         "total_reward": "✨ Récompense totale : +{points} points",
         "new_balance": "🏆 Nouveau solde : {points} points",
         "current_streak": "🔥 Série actuelle : {streak} jour(s)",
-        "come_back_tomorrow": (
-            "Reviens demain pour poursuivre ton ascension "
-            "parmi les étoiles ✨"
-        ),
-        "bonus_already": (
-            "⏳ Bonus déjà récupéré\n\n"
-            "Tu as déjà reçu ta récompense quotidienne aujourd'hui."
-        ),
-        "user_not_found": (
-            "Impossible de charger ton profil.\n"
-            "Envoie /start puis réessaie."
-        ),
+        "come_back_tomorrow": "Reviens demain pour poursuivre ton ascension parmi les étoiles ✨",
+        "bonus_already": "⏳ Bonus déjà récupéré\n\nTu as déjà reçu ta récompense quotidienne aujourd'hui.",
+        "user_not_found": "Impossible de charger ton profil.\nEnvoie /start puis réessaie.",
         "balance": "⭐ Solde : {points} points",
         "bonus_streak": "🔥 Série : {streak} jour(s)",
-        "bonus_return": (
-            "Reviens demain pour prolonger ta série cosmique ✨"
-        ),
-        "level_up": (
-            "🌟 NOUVEAU NIVEAU !\n"
-            "Tu atteins le niveau {level} : {name}"
-        ),
-
-        # Profil
+        "bonus_return": "Reviens demain pour prolonger ta série cosmique ✨",
+        "level_up": "🌟 NOUVEAU NIVEAU !\nTu atteins le niveau {level} : {name}",
         "profile_title": "🌌 Ton profil AstroVibe",
         "sign_label": "🔮 Signe : {sign}",
         "points_label": "⭐ Points : {points}",
@@ -92,20 +43,12 @@ TRANSLATIONS = {
         "premium_status": "💎 Statut : {status}",
         "free": "Gratuit",
         "active": "Actif 💎",
-
-        # Premium
         "premium_title": "💎 AstroVibe Premium",
         "premium_coming": "Les fonctionnalités Premium arrivent bientôt.",
         "premium_menu_title": "💎 AstroVibe Premium",
-        "premium_menu_intro": (
-            "Explore ton univers astrologique plus profondément ✨"
-        ),
+        "premium_menu_intro": "Explore ton univers astrologique plus profondément ✨",
         "premium_locked_title": "🔒 Fonctionnalité Premium",
-        "premium_locked_text": (
-            "Cette fonctionnalité est réservée aux membres AstroVibe Premium 💎\n\n"
-            "Passe Premium pour débloquer les prévisions approfondies "
-            "et toutes les expériences exclusives AstroVibe."
-        ),
+        "premium_locked_text": "Cette fonctionnalité est réservée aux membres AstroVibe Premium 💎\n\nPasse Premium pour débloquer les prévisions approfondies et toutes les expériences exclusives AstroVibe.",
         "premium_discover_button": "💎 Découvrir Premium",
         "premium_daily_button": "☀️ Mon Astro du jour +",
         "premium_week_button": "📆 Ma semaine",
@@ -134,82 +77,31 @@ TRANSLATIONS = {
         "subscription_status": "Statut : {status}",
         "subscription_premium": "AstroVibe Premium ✅",
         "subscription_free": "Gratuit",
-        "subscription_active": (
-            "✨ Ton accès Premium est actif."
-        ),
-        "subscription_features": (
-            "Tes avantages :\n\n"
-            "☀️ Astro du jour +\n"
-            "📆 Prévisions de la semaine\n"
-            "🌙 Prévisions du mois\n"
-            "🌟 Prévisions annuelles\n"
-            "❤️ Compatibilité Premium\n"
-            "🔔 Notifications personnalisées"
-        ),
+        "subscription_active": "✨ Ton accès Premium est actif.",
+        "subscription_features": "Tes avantages :\n\n☀️ Astro du jour +\n📆 Prévisions de la semaine\n🌙 Prévisions du mois\n🌟 Prévisions annuelles\n❤️ Compatibilité Premium\n🔔 Notifications personnalisées",
         "subscription_upgrade": "💎 Passer Premium",
-
-        # Profil AstroVibe Personnel / Informations de naissance
         "birth_info_button": "🎂 Mes informations de naissance",
         "birth_info_title": "🎂 Mes informations de naissance",
-        "birth_info_intro": (
-            "Pour créer ton Profil AstroVibe Personnel, j'ai besoin de quelques informations sur ta naissance.\n\n"
-            "Ces informations permettront de personnaliser ton analyse astrologique."
-        ),
-        "birth_date_question": (
-            "📅 Quelle est ta date de naissance ?\n\n"
-            "Envoie-la au format JJ/MM/AAAA.\n"
-            "Exemple : 15/08/1995"
-        ),
-        "birth_date_invalid": (
-            "❌ Je n'ai pas reconnu cette date.\n\n"
-            "Utilise le format JJ/MM/AAAA.\n"
-            "Exemple : 15/08/1995"
-        ),
-        "birth_time_question": (
-            "🕐 Connais-tu ton heure de naissance ?\n\n"
-            "Une heure précise permet d'affiner ton profil astrologique."
-        ),
+        "birth_info_intro": "Pour créer ton Profil AstroVibe Personnel, j'ai besoin de quelques informations sur ta naissance.\n\nCes informations permettront de personnaliser ton analyse astrologique.",
+        "birth_date_question": "📅 Quelle est ta date de naissance ?\n\nEnvoie-la au format JJ/MM/AAAA.\nExemple : 15/08/1995",
+        "birth_date_invalid": "❌ Je n'ai pas reconnu cette date.\n\nUtilise le format JJ/MM/AAAA.\nExemple : 15/08/1995",
+        "birth_time_question": "🕐 Connais-tu ton heure de naissance ?\n\nUne heure précise permet d'affiner ton profil astrologique.",
         "birth_time_known_button": "🕐 Oui, je connais mon heure",
         "birth_time_unknown_button": "❓ Je ne connais pas mon heure",
-        "birth_time_enter": (
-            "🕐 Envoie ton heure de naissance au format HH:MM.\n\n"
-            "Exemple : 14:35"
-        ),
-        "birth_time_invalid": (
-            "❌ Je n'ai pas reconnu cette heure.\n\n"
-            "Utilise le format HH:MM.\n"
-            "Exemple : 14:35"
-        ),
-        "birth_place_question": (
-            "📍 Quel est ton lieu de naissance ?\n\n"
-            "Envoie le nom de ta ville de naissance."
-        ),
-        "birth_place_invalid": (
-            "❌ Je n'ai pas reconnu ce lieu.\n\n"
-            "Envoie simplement le nom de ta ville de naissance."
-        ),
-        "birth_info_summary": (
-            "🌌 Récapitulatif de tes informations de naissance\n\n"
-            "📅 Date : {birth_date}\n"
-            "🕐 Heure : {birth_time}\n"
-            "📍 Lieu : {birth_place}"
-        ),
+        "birth_time_enter": "🕐 Envoie ton heure de naissance au format HH:MM.\n\nExemple : 14:35",
+        "birth_time_invalid": "❌ Je n'ai pas reconnu cette heure.\n\nUtilise le format HH:MM.\nExemple : 14:35",
+        "birth_place_question": "📍 Quel est ton lieu de naissance ?\n\nEnvoie le nom de ta ville de naissance.",
+        "birth_place_invalid": "❌ Je n'ai pas reconnu ce lieu.\n\nEnvoie simplement le nom de ta ville de naissance.",
+        "birth_info_summary": "🌌 Récapitulatif de tes informations de naissance\n\n📅 Date : {birth_date}\n🕐 Heure : {birth_time}\n📍 Lieu : {birth_place}",
         "birth_info_confirm_button": "✅ Confirmer",
         "birth_info_edit_button": "✏️ Modifier",
-        "birth_info_saved": (
-            "✅ Tes informations de naissance ont bien été enregistrées.\n\n"
-            "Elles pourront être utilisées pour créer ton futur Profil AstroVibe Personnel. ✨"
-        ),
-
-        # Divers
-        "unknown_request": (
-            "Je n'ai pas reconnu cette demande.\n\n"
-            "Choisis une option dans le menu ✨"
-        )
+        "birth_info_saved": "✅ Tes informations de naissance ont bien été enregistrées.\n\nElles pourront être utilisées pour créer ton futur Profil AstroVibe Personnel. ✨",
+        "unknown_request": "Je n'ai pas reconnu cette demande.\n\nChoisis une option dans le menu ✨",
+        "invite_friend_button": "🤝 Inviter un ami",
+        "successful_referrals": "Parrainages réussis",
+        "referral_points_earned": "Points gagnés par parrainage"
     },
-
     "en": {
-        # Main menu
         "horoscope_button": "🔮 Daily Horoscope",
         "compatibility_button": "❤️ Love Compatibility",
         "bonus_button": "⭐ Daily Bonus",
@@ -220,79 +112,31 @@ TRANSLATIONS = {
         "settings_button": "⚙️ Settings",
         "settings_title": "⚙️ AstroVibe Settings",
         "back_button": "↩️ Back",
-
-        # Language
         "language_title": "🌍 Choose your language:",
         "language_saved": "✅ Language saved: English",
-        "french_button": "🇫🇷 Français",
-        "english_button": "🇬🇧 English",
-
-        # Welcome
         "welcome": "✨ Welcome to AstroVibe ✨",
         "your_sign": "Your sign: {sign}",
         "what_today": "What would you like to discover today?",
-
-        # Zodiac sign
-        "choose_sign": (
-            "✨ Welcome to AstroVibe ✨\n\n"
-            "To get started, what is your zodiac sign?"
-        ),
-        "sign_saved": (
-            "✅ Your zodiac sign has been saved: {sign}\n\n"
-            "Welcome to your AstroVibe universe ✨"
-        ),
-        "need_sign": (
-            "✨ I need to know your zodiac sign first."
-        ),
-
-        # Compatibility
+        "choose_sign": "✨ Welcome to AstroVibe ✨\n\nTo get started, what is your zodiac sign?",
+        "sign_saved": "✅ Your zodiac sign has been saved: {sign}\n\nWelcome to your AstroVibe universe ✨",
+        "need_sign": "✨ I need to know your zodiac sign first.",
         "compatibility_title": "❤️ Love Compatibility",
-        "choose_partner_sign": (
-            "❤️ Love Compatibility\n\n"
-            "Your sign: {sign}\n\n"
-            "Now choose the other person's zodiac sign:"
-        ),
-        "compatibility_error": (
-            "An error occurred while preparing "
-            "your compatibility analysis."
-        ),
-
-        # Horoscope
-        "horoscope_error": (
-            "An error occurred while preparing "
-            "your daily horoscope."
-        ),
-
-        # Bonus
+        "choose_partner_sign": "❤️ Love Compatibility\n\nYour sign: {sign}\n\nNow choose the other person's zodiac sign:",
+        "compatibility_error": "An error occurred while preparing your compatibility analysis.",
+        "horoscope_error": "An error occurred while preparing your daily horoscope.",
         "bonus_claimed_title": "🎁 Daily bonus claimed!",
         "base_bonus": "⭐ Base reward: +{points} points",
         "streak_bonus": "🔥 Streak bonus: +{points} points",
         "total_reward": "✨ Total reward: +{points} points",
         "new_balance": "🏆 New balance: {points} points",
         "current_streak": "🔥 Current streak: {streak} day(s)",
-        "come_back_tomorrow": (
-            "Come back tomorrow to continue your journey "
-            "among the stars ✨"
-        ),
-        "bonus_already": (
-            "⏳ Bonus already claimed\n\n"
-            "You have already received your daily reward today."
-        ),
-        "user_not_found": (
-            "Unable to load your profile.\n"
-            "Send /start and try again."
-        ),
+        "come_back_tomorrow": "Come back tomorrow to continue your journey among the stars ✨",
+        "bonus_already": "⏳ Bonus already claimed\n\nYou have already received your daily reward today.",
+        "user_not_found": "Unable to load your profile.\nSend /start and try again.",
         "balance": "⭐ Balance: {points} points",
         "bonus_streak": "🔥 Streak: {streak} day(s)",
-        "bonus_return": (
-            "Come back tomorrow to extend your cosmic streak ✨"
-        ),
-        "level_up": (
-            "🌟 NEW LEVEL!\n"
-            "You have reached level {level}: {name}"
-        ),
-
-        # Profile
+        "bonus_return": "Come back tomorrow to extend your cosmic streak ✨",
+        "level_up": "🌟 NEW LEVEL!\nYou have reached level {level}: {name}",
         "profile_title": "🌌 Your AstroVibe Profile",
         "sign_label": "🔮 Sign: {sign}",
         "points_label": "⭐ Points: {points}",
@@ -301,20 +145,12 @@ TRANSLATIONS = {
         "premium_status": "💎 Status: {status}",
         "free": "Free",
         "active": "Active 💎",
-
-        # Premium
         "premium_title": "💎 AstroVibe Premium",
         "premium_coming": "Premium features are coming soon.",
         "premium_menu_title": "💎 AstroVibe Premium",
-        "premium_menu_intro": (
-            "Go deeper into your astrological universe ✨"
-        ),
+        "premium_menu_intro": "Go deeper into your astrological universe ✨",
         "premium_locked_title": "🔒 Premium Feature",
-        "premium_locked_text": (
-            "This feature is reserved for AstroVibe Premium members 💎\n\n"
-            "Upgrade to Premium to unlock deeper forecasts "
-            "and exclusive AstroVibe experiences."
-        ),
+        "premium_locked_text": "This feature is reserved for AstroVibe Premium members 💎\n\nUpgrade to Premium to unlock deeper forecasts and exclusive AstroVibe experiences.",
         "premium_discover_button": "💎 Discover Premium",
         "premium_daily_button": "☀️ My Daily Astro+",
         "premium_week_button": "📆 My Week",
@@ -343,83 +179,30 @@ TRANSLATIONS = {
         "subscription_status": "Status: {status}",
         "subscription_premium": "AstroVibe Premium ✅",
         "subscription_free": "Free",
-        "subscription_active": (
-            "✨ Your Premium access is active."
-        ),
-        "subscription_features": (
-            "Your benefits:\n\n"
-            "☀️ Daily Astro+\n"
-            "📆 Weekly Forecast\n"
-            "🌙 Monthly Forecast\n"
-            "🌟 Yearly Forecast\n"
-            "❤️ Premium Compatibility\n"
-            "🔔 Personalized Notifications"
-        ),
+        "subscription_active": "✨ Your Premium access is active.",
+        "subscription_features": "Your benefits:\n\n☀️ Daily Astro+\n📆 Weekly Forecast\n🌙 Monthly Forecast\n🌟 Yearly Forecast\n❤️ Premium Compatibility\n🔔 Personalized Notifications",
         "subscription_upgrade": "💎 Upgrade to Premium",
-
-        # AstroVibe Personal Profile / Birth Information
         "birth_info_button": "🎂 My Birth Information",
         "birth_info_title": "🎂 My Birth Information",
-        "birth_info_intro": (
-            "To create your AstroVibe Personal Profile, I need a few details about your birth.\n\n"
-            "This information will help personalize your astrological analysis."
-        ),
-        "birth_date_question": (
-            "📅 What is your date of birth?\n\n"
-            "Send it in DD/MM/YYYY format.\n"
-            "Example: 15/08/1995"
-        ),
-        "birth_date_invalid": (
-            "❌ I couldn't recognize that date.\n\n"
-            "Please use DD/MM/YYYY format.\n"
-            "Example: 15/08/1995"
-        ),
-        "birth_time_question": (
-            "🕐 Do you know your birth time?\n\n"
-            "An exact birth time allows for a more detailed astrological profile."
-        ),
+        "birth_info_intro": "To create your AstroVibe Personal Profile, I need a few details about your birth.\n\nThis information will help personalize your astrological analysis.",
+        "birth_date_question": "📅 What is your date of birth?\n\nSend it in DD/MM/YYYY format.\nExample: 15/08/1995",
+        "birth_date_invalid": "❌ I couldn't recognize that date.\n\nPlease use DD/MM/YYYY format.\nExample: 15/08/1995",
+        "birth_time_question": "🕐 Do you know your birth time?\n\nAn exact birth time allows for a more detailed astrological profile.",
         "birth_time_known_button": "🕐 Yes, I know my birth time",
         "birth_time_unknown_button": "❓ I don't know my birth time",
-        "birth_time_enter": (
-            "🕐 Send your birth time in HH:MM format.\n\n"
-            "Example: 14:35"
-        ),
-        "birth_time_invalid": (
-            "❌ I couldn't recognize that time.\n\n"
-            "Please use HH:MM format.\n"
-            "Example: 14:35"
-        ),
-        "birth_place_question": (
-            "📍 What is your place of birth?\n\n"
-            "Send the name of your birth city."
-        ),
-        "birth_place_invalid": (
-            "❌ I couldn't recognize that place.\n\n"
-            "Simply send the name of your birth city."
-        ),
-        "birth_info_summary": (
-            "🌌 Summary of your birth information\n\n"
-            "📅 Date: {birth_date}\n"
-            "🕐 Time: {birth_time}\n"
-            "📍 Place: {birth_place}"
-        ),
+        "birth_time_enter": "🕐 Send your birth time in HH:MM format.\n\nExample: 14:35",
+        "birth_time_invalid": "❌ I couldn't recognize that time.\n\nPlease use HH:MM format.\nExample: 14:35",
+        "birth_place_question": "📍 What is your place of birth?\n\nSend the name of your birth city.",
+        "birth_place_invalid": "❌ I couldn't recognize that place.\n\nSimply send the name of your birth city.",
+        "birth_info_summary": "🌌 Summary of your birth information\n\n📅 Date: {birth_date}\n🕐 Time: {birth_time}\n📍 Place: {birth_place}",
         "birth_info_confirm_button": "✅ Confirm",
         "birth_info_edit_button": "✏️ Edit",
-        "birth_info_saved": (
-            "✅ Your birth information has been saved.\n\n"
-            "It can be used to create your future AstroVibe Personal Profile. ✨"
-        ),
-
-        # Other
-        "unknown_request": (
-            "I didn't recognize that request.\n\n"
-            "Choose an option from the menu ✨"
-        )
+        "birth_info_saved": "✅ Your birth information has been saved.\n\nIt can be used to create your future AstroVibe Personal Profile. ✨",
+        "unknown_request": "I didn't recognize that request.\n\nChoose an option from the menu ✨",
+        "invite_friend_button": "🤝 Invite a friend",
+        "successful_referrals": "Successful referrals",
+        "referral_points_earned": "Referral points earned"
     },
-    
-    # ==================================================
-    # ESPAGNOL (ES)
-    # ==================================================
     "es": {
         "horoscope_button": "🔮 Horóscopo del día",
         "compatibility_button": "❤️ Compatibilidad amorosa",
@@ -517,12 +300,11 @@ TRANSLATIONS = {
         "birth_info_confirm_button": "✅ Confirmar",
         "birth_info_edit_button": "✏️ Modificar",
         "birth_info_saved": "✅ Tu información de nacimiento ha sido guardada.\n\nPodrá utilizarse para crear tu futuro Perfil Personal AstroVibe. ✨",
-        "unknown_request": "No he reconocido esta solicitud.\n\nElige una opción del menú ✨"
+        "unknown_request": "No he reconocido esta solicitud.\n\nElige una opción del menú ✨",
+        "invite_friend_button": "🤝 Invitar a un amigo",
+        "successful_referrals": "Parrainages réussis",
+        "referral_points_earned": "Puntos ganados por referidos"
     },
-
-    # ==================================================
-    # ARABE (AR)
-    # ==================================================
     "ar": {
         "horoscope_button": "🔮 حظك اليوم",
         "compatibility_button": "❤️ التوافق العاطفي",
@@ -620,137 +402,13 @@ TRANSLATIONS = {
         "birth_info_confirm_button": "✅ تأكيد",
         "birth_info_edit_button": "✏️ تعديل",
         "birth_info_saved": "✅ تم حفظ معلومات ميلادك.\n\nيمكن استخدامها لإنشاء ملفك الشخصي المستقبلي في AstroVibe. ✨",
-        "unknown_request": "لم أتعرف على هذا الطلب.\n\nاختر خياراً من القائمة ✨"
+        "unknown_request": "لم أتعرف على هذا الطلب.\n\nاختر خياراً من القائمة ✨",
+        "invite_friend_button": "🤝 دعوة صديق",
+        "successful_referrals": "الإحالات الناجحة",
+        "referral_points_earned": "النقاط المكتسبة من الإحالات"
     },
-
-    # ==================================================
-    # RUSSE (RU)
-    # ==================================================
     "ru": {
         "horoscope_button": "🔮 Гороскоп на сегодня",
         "compatibility_button": "❤️ Любовная совместимость",
         "bonus_button": "⭐ Ежедневный бонус",
-        "premium_button": "💎 Премиум режим",
-        "points_button": "🏆 Мои очки",
-        "settings_sign_button": "♈ Мой знак",
-        "language_button": "🌍 Язык",
-        "settings_button": "⚙️ Настройки",
-        "settings_title": "⚙️ Настройки AstroVibe",
-        "back_button": "↩️ Назад",
-        "language_title": "🌍 Выберите язык:",
-        "language_saved": "✅ Язык сохранен: Русский",
-        "welcome": "✨ Добро пожаловать в AstroVibe ✨",
-        "your_sign": "Ваш знак: {sign}",
-        "what_today": "Что бы вы хотели узнать сегодня?",
-        "choose_sign": "✨ Добро пожаловать в AstroVibe ✨\n\nДля начала, какой у вас знак зодиака?",
-        "sign_saved": "✅ Ваш знак сохранен: {sign}\n\nДобро пожаловать в вашу вселенную AstroVibe ✨",
-        "need_sign": "✨ Сначала мне нужно узнать ваш знак зодиака.",
-        "compatibility_title": "❤️ Любовная совместимость",
-        "choose_partner_sign": "❤️ Любовная совместимость\n\nВаш знак: {sign}\n\nТеперь выберите знак другого человека:",
-        "compatibility_error": "Произошла ошибка при подготовке вашей совместимости.",
-        "horoscope_error": "Произошла ошибка при подготовке вашего гороскопа.",
-        "bonus_claimed_title": "🎁 Ежедневный бонус получен!",
-        "base_bonus": "⭐ Базовое вознаграждение: +{points} очков",
-        "streak_bonus": "🔥 Бонус за серию: +{points} очков",
-        "total_reward": "✨ Общее вознаграждение: +{points} очков",
-        "new_balance": "🏆 Новый баланс: {points} очков",
-        "current_streak": "🔥 Текущая серия: {streak} дн.",
-        "come_back_tomorrow": "Возвращайтесь завтра, чтобы продолжить путешествие среди звезд ✨",
-        "bonus_already": "⏳ Бонус уже получен\n\nВы уже получили ежедневное вознаграждение сегодня.",
-        "user_not_found": "Не удалось загрузить ваш профиль.\nОтправьте /start и попробуйте снова.",
-        "balance": "⭐ Баланс: {points} очков",
-        "bonus_streak": "🔥 Серия: {streak} дн.",
-        "bonus_return": "Возвращайтесь завтра, чтобы продлить свою космическую серию ✨",
-        "level_up": "🌟 НОВЫЙ УРОВЕНЬ!\nВы достигли уровня {level}: {name}",
-        "profile_title": "🌌 Ваш профиль AstroVibe",
-        "sign_label": "🔮 Знак: {sign}",
-        "points_label": "⭐ Очки: {points}",
-        "level_label": "🏆 Уровень {level}: {name}",
-        "streak_label": "🔥 Текущая серия: {streak} дн.",
-        "premium_status": "💎 Статус: {status}",
-        "free": "Бесплатно",
-        "active": "Активен 💎",
-        "premium_title": "💎 AstroVibe Premium",
-        "premium_coming": "Премиум-функции скоро появятся.",
-        "premium_menu_title": "💎 AstroVibe Premium",
-        "premium_menu_intro": "Исследуйте свою астрологическую вселенную глубже ✨",
-        "premium_locked_title": "🔒 Премиум-функция",
-        "premium_locked_text": "Эта функция доступна только членам AstroVibe Premium 💎\n\nПерейдите на Premium, чтобы разблокировать более глубокие прогнозы и все эксклюзивные возможности AstroVibe.",
-        "premium_discover_button": "💎 Открыть Premium",
-        "premium_daily_button": "☀️ Мой Астро дня +",
-        "premium_week_button": "📆 Моя неделя",
-        "premium_month_button": "🌙 Мой месяц",
-        "premium_year_button": "🌟 Мой год",
-        "premium_compatibility_button": "❤️ Премиум совместимость",
-        "premium_morning_button": "🔔 Уведомления",
-        "notifications_title": "🔔 Премиум уведомления",
-        "notifications_morning": "🌅 Утренний гороскоп",
-        "notifications_status": "🔔 Статус: {status}",
-        "notifications_time": "⏰ Время: {time}",
-        "notifications_timezone": "🌐 Часовой пояс: {timezone}",
-        "notifications_on": "Включены ✅",
-        "notifications_off": "Отключены",
-        "notifications_no_timezone": "Не настроено",
-        "notifications_enable_button": "🔔 Включить",
-        "notifications_disable_button": "🔕 Отключить",
-        "notifications_time_button": "⏰ Изменить время",
-        "notifications_choose_time": "⏰ Выберите время уведомления:",
-        "notifications_time_saved": "✅ Время сохранено: {time}",
-        "notifications_timezone_button": "🌐 Часовой пояс",
-        "notifications_choose_timezone": "🌐 Выберите свой часовой пояс:",
-        "notifications_timezone_saved": "✅ Часовой пояс сохранен: {timezone}",
-        "premium_subscription_button": "💎 Моя подписка",
-        "subscription_title": "💎 Моя подписка",
-        "subscription_status": "Статус: {status}",
-        "subscription_premium": "AstroVibe Premium ✅",
-        "subscription_free": "Бесплатно",
-        "subscription_active": "✨ Ваш доступ Premium активен.",
-        "subscription_features": "Ваши преимущества:\n\n☀️ Астро дня +\n📆 Прогноз на неделю\n🌙 Прогноз на месяц\n🌟 Прогноз на год\n❤️ Премиум совместимость\n🔔 Персонализированные уведомления",
-        "subscription_upgrade": "💎 Перейти на Premium",
-        "birth_info_button": "🎂 Моя информация о рождении",
-        "birth_info_title": "🎂 Моя информация о рождении",
-        "birth_info_intro": "Чтобы создать ваш личный профиль AstroVibe, мне нужны некоторые данные о вашем рождении.\n\nЭта информация поможет персонализировать ваш астрологический анализ.",
-        "birth_date_question": "📅 Какова ваша дата рождения?\n\nОтправьте ее в формате ДД/ММ/ГГГГ.\nПример: 15/08/1995",
-        "birth_date_invalid": "❌ Я не распознал эту дату.\n\nИспользуйте формат ДД/ММ/ГГГГ.\nПример: 15/08/1995",
-        "birth_time_question": "🕐 Знаете ли вы время своего рождения?\n\nТочное время позволяет уточнить ваш астрологический профиль.",
-        "birth_time_known_button": "🕐 Да, я знаю свое время",
-        "birth_time_unknown_button": "❓ Я не знаю свое время",
-        "birth_time_enter": "🕐 Отправьте время вашего рождения в формате ЧЧ:ММ.\n\nПример: 14:35",
-        "birth_time_invalid": "❌ Я не распознал это время.\n\nИспользуйте формат ЧЧ:ММ.\nПример: 14:35",
-        "birth_place_question": "📍 Каково ваше место рождения?\n\nОтправьте название вашего города рождения.",
-        "birth_place_invalid": "❌ Я не распознал это место.\n\nПросто отправьте название вашего города рождения.",
-        "birth_info_summary": "🌌 Сводка вашей информации о рождении\n\n📅 Дата: {birth_date}\n🕐 Время: {birth_time}\n📍 Место: {birth_place}",
-        "birth_info_confirm_button": "✅ Подтвердить",
-        "birth_info_edit_button": "✏️ Изменить",
-        "birth_info_saved": "✅ Ваша информация о рождении сохранена.\n\nОна может быть использована для создания вашего будущего личного профиля AstroVibe. ✨",
-        "unknown_request": "Я не распознал этот запрос.\n\nВыберите опцию из меню ✨"
-    }
-}
-
-
-def get_text(language, key, **kwargs):
-    """
-    Returns a translated AstroVibe string.
-
-    Falls back to French if the requested language
-    or translation key does not exist.
-    """
-
-    if language not in TRANSLATIONS:
-        language = "fr"
-
-    text = TRANSLATIONS.get(
-        language,
-        TRANSLATIONS["fr"]
-    ).get(
-        key,
-        TRANSLATIONS["fr"].get(key, key)
-    )
-
-    if kwargs:
-        try:
-            text = text.format(**kwargs)
-        except (KeyError, ValueError):
-            pass
-
-    return text
+        "premium_button": "💎 Премиум режим
